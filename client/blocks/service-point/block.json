@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "zippendo/service-point",
+  "version": "0.1.0",
+  "title": "Zippendo Pickup Point",
+  "category": "woocommerce",
+  "parent": ["woocommerce/checkout-shipping-methods-block"],
+  "description": "Pickup point selector for Zippendo service-point shipping rates, shown beneath the chosen rate in the Blocks checkout.",
+  "textdomain": "zippendo-for-woocommerce",
+  "keywords": ["zippendo", "shipping", "pickup", "service point"],
+  "supports": {
+    "html": false,
+    "multiple": false,
+    "reusable": false,
+    "inserter": false,
+    "lock": false
+  }
+}
