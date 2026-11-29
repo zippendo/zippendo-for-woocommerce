@@ -13,24 +13,23 @@ defined( 'ABSPATH' ) || exit;
  * Builds the frozen `{destination, cart}` checkout-rates payload from a WooCommerce shipping
  * package, and derives a stable, payload-only hash of it.
  *
- * This logic used to live inside {@see \Zippendo\WooCommerce\Shipping\ShippingMethod}. It was
- * extracted here so BOTH the shipping method (which builds the payload to rate the cart and to
- * snapshot the successful response into the session) AND the REST
- * {@see \Zippendo\WooCommerce\Rest\CheckoutController} (which must recompute the SAME hash from the
- * current cart to decide whether the P2 session snapshot is still fresh) can share ONE
- * implementation. If the two ever drifted, the controller's staleness check would silently serve
- * stale pickup points; keeping it in a single class makes that impossible.
+ * The shipping method (rating the cart, snapshotting the response into the session) and
+ * {@see ServicePointSelection} (recomputing the hash to decide whether that snapshot is still fresh)
+ * both go through this one class: if the two ever built different payloads, the staleness check would
+ * silently serve stale pickup points.
  *
- * The hash is deliberately payload-only — it is NOT keyed by the checkout key (unlike the
- * {@see \Zippendo\WooCommerce\Api\RatesCache} transient key) — because its only job is to detect
- * that the cart/destination the rates were quoted for still matches the current cart/destination.
+ * The hash is payload-only, not keyed by the checkout key like the
+ * {@see \Zippendo\WooCommerce\Api\RatesCache} transient key, because its only job is to detect that
+ * the cart/destination the rates were quoted for still matches the current one. A cart that gains a
+ * payload field in a plugin update hashes differently, so its open checkout's snapshot reads as stale
+ * once and is refetched.
  */
 final class RatesPayload {
 
 	/**
 	 * Build the frozen `{destination, cart}` rates payload from a WooCommerce package.
 	 *
-	 * Mapping decisions (see the task brief):
+	 * Mapping:
 	 * - `destination` ← `$package['destination']` (`country`→`countryCode`, `postcode`→`postalCode`,
 	 *   optional `city`, `address_1`/`address`→`address1`).
 	 * - `cart.subtotalCents` = Σ per-line `line_total` × 100 (ex-tax line totals, WooCommerce's own
@@ -39,6 +38,10 @@ final class RatesPayload {
 	 *   `wc_get_weight( $weight, 'g' )`; a product with no weight contributes 0g and omits `grams`
 	 *   (we do not fabricate a weight).
 	 * - per-item `priceCents` = round( line-cents / qty ) so items reconcile with `subtotalCents`.
+	 * - per-item `lengthCm`/`widthCm`/`heightCm` = per-unit `wc_get_dimension( $side, 'cm' )`, each side
+	 *   sent when it is above 0 cm. How a partial size is rated is the API's decision, not the plugin's:
+	 *   one known side too long already proves an item does not fit, and stores only update the plugin
+	 *   slowly.
 	 *
 	 * @param array $package Package array (`destination`, `contents`, …).
 	 * @return array{destination: array<string, string>, cart: array<string, mixed>}
@@ -86,23 +89,22 @@ final class RatesPayload {
 
 			$mapped = array( 'quantity' => $quantity );
 
-			$sku = ( $product && is_callable( array( $product, 'get_sku' ) ) ) ? (string) $product->get_sku() : '';
+			$sku = self::product_field( $product, 'get_sku' );
 			if ( '' !== $sku ) {
 				$mapped['sku'] = $sku;
 			}
 
-			// Per-unit price (ex-tax), derived from the line total so Σ(priceCents×qty) ≈ subtotalCents.
 			$mapped['priceCents'] = (int) round( $line_cents / $quantity );
 
-			// Per-unit weight via wc_get_weight ONLY. A product with no weight contributes 0g and
-			// omits `grams` entirely (do not fabricate a weight).
 			$grams_per_unit = 0;
-			$raw_weight     = ( $product && is_callable( array( $product, 'get_weight' ) ) ) ? $product->get_weight() : '';
-			if ( '' !== $raw_weight && null !== $raw_weight ) {
+			$raw_weight     = self::product_field( $product, 'get_weight' );
+			if ( '' !== $raw_weight ) {
 				$grams_per_unit  = (int) round( wc_get_weight( (float) $raw_weight, 'g' ) );
 				$mapped['grams'] = $grams_per_unit;
 			}
 			$total_grams += $grams_per_unit * $quantity;
+
+			$mapped = array_merge( $mapped, self::dimensions_cm( $product ) );
 
 			$items[] = $mapped;
 		}
@@ -117,6 +119,48 @@ final class RatesPayload {
 				'items'            => $items,
 			),
 		);
+	}
+
+	/**
+	 * A product's per-unit sides as `lengthCm`/`widthCm`/`heightCm`, leaving out each side that is blank
+	 * or not above 0 cm.
+	 *
+	 * @param object|null $product Cart line product.
+	 * @return array<string, float>
+	 */
+	private static function dimensions_cm( ?object $product ): array {
+		$sides = array(
+			'lengthCm' => 'get_length',
+			'widthCm'  => 'get_width',
+			'heightCm' => 'get_height',
+		);
+		$size  = array();
+		foreach ( $sides as $key => $getter ) {
+			$raw = self::product_field( $product, $getter );
+			if ( '' === $raw ) {
+				continue;
+			}
+			// Checked after rounding: a side under 0.005 cm would be sent as 0, which says nothing about size.
+			$cm = round( wc_get_dimension( (float) $raw, 'cm' ), 2 );
+			if ( $cm > 0 ) {
+				$size[ $key ] = $cm;
+			}
+		}
+		return $size;
+	}
+
+	/**
+	 * A product getter's value as a string, '' when the product or the getter is missing.
+	 *
+	 * @param object|null $product Cart line product.
+	 * @param string      $getter  Getter name, e.g. `get_weight`.
+	 * @return string
+	 */
+	private static function product_field( ?object $product, string $getter ): string {
+		if ( null === $product || ! is_callable( array( $product, $getter ) ) ) {
+			return '';
+		}
+		return (string) $product->$getter();
 	}
 
 	/**

@@ -3,7 +3,7 @@
  * Plugin Name:       Zippendo for WooCommerce
  * Plugin URI:        https://zippendo.com
  * Description:       Live shipping rates and pickup point selection from Zippendo at WooCommerce checkout.
- * Version:           0.1.0
+ * Version:           0.2.0
  * Requires at least: 6.5
  * Requires PHP:      8.1
  * Requires Plugins:  woocommerce
@@ -22,7 +22,7 @@ use Zippendo\WooCommerce\Plugin;
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ZIPPENDO_WC_VERSION', '0.1.0' );
+define( 'ZIPPENDO_WC_VERSION', '0.2.0' );
 define( 'ZIPPENDO_WC_FILE', __FILE__ );
 define( 'ZIPPENDO_WC_PATH', plugin_dir_path( __FILE__ ) );
 define( 'ZIPPENDO_WC_URL', plugin_dir_url( __FILE__ ) );

@@ -6,7 +6,7 @@ Tested up to: 7.0
 Requires PHP: 8.1
 WC requires at least: 8.0
 WC tested up to: 10.9
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -51,8 +51,9 @@ rates or offer pickup point selection without it.
 
 * The shopper's checkout destination address: country, postal code, city, and street address. No
   name, email address, or phone number is sent.
-* The cart contents needed to calculate a shipping rate: each line's SKU, quantity, unit price, and
-  weight, plus the cart's currency, subtotal, total weight, and total quantity.
+* The cart contents needed to calculate a shipping rate: each line's SKU, quantity, unit price,
+  weight, and size (length, width, and height), plus the cart's currency, subtotal, total weight, and
+  total quantity.
 * When a shopper selects a pickup point at checkout, the chosen point's id (so the selection can be
   validated against a fresh lookup and stored on the order).
 
@@ -142,6 +143,11 @@ rate is offered for that request.
    and service-point line-item meta.
 
 == Changelog ==
+
+= 0.2.0 =
+* Sends each product's length, width and height with the checkout rate request, so shipping rules
+  with an item size condition work for your store. A side left blank is not sent, and a product
+  with no size counts as fitting.
 
 = 0.1.0 =
 * Initial release: Zippendo shipping method with live rates, pickup point selection for both the

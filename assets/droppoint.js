@@ -13,9 +13,7 @@
  * Localized via `wp_localize_script()` as `window.zippendoDroppoint`:
  *   { restUrl, nonce, selection: { rateId, point } | null, strings: {...} }
  */
-;(function () {
-  "use strict"
-
+;(() => {
   var settings = window.zippendoDroppoint
   if (!settings || !settings.restUrl) {
     return
@@ -82,16 +80,12 @@
       options.body = JSON.stringify(body)
     }
 
-    return fetch(apiUrl(path), options).then(function (response) {
-      return response.json().then(
-        function (json) {
-          return { ok: response.ok, body: json }
-        },
-        function () {
-          return { ok: response.ok, body: null }
-        }
+    return fetch(apiUrl(path), options).then((response) =>
+      response.json().then(
+        (json) => ({ ok: response.ok, body: json }),
+        () => ({ ok: response.ok, body: null })
       )
-    })
+    )
   }
 
   /** Get (creating if needed) the mutable body element inside the container, cleared for re-render. */
@@ -174,7 +168,7 @@
 
     select.disabled = true
     request("POST", "/service-point", { rate_id: rateId, service_point_id: id })
-      .then(function (result) {
+      .then((result) => {
         select.disabled = false
         if (!result.ok || !result.body || !result.body.servicePoint) {
           showError(container)
@@ -187,7 +181,7 @@
           showConfirmation(body, point)
         }
       })
-      .catch(function () {
+      .catch(() => {
         select.disabled = false
         showError(container)
       })
@@ -209,7 +203,7 @@
     placeholder.textContent = settings.strings.placeholder
     select.appendChild(placeholder)
 
-    points.forEach(function (point) {
+    points.forEach((point) => {
       var option = document.createElement("option")
       option.value = String(point.id)
       option.textContent = optionLabel(point)
@@ -221,7 +215,7 @@
       select.value = prior
     }
 
-    select.addEventListener("change", function () {
+    select.addEventListener("change", () => {
       onSelect(container, rateId, points, select)
     })
 
@@ -244,7 +238,7 @@
       encodeURIComponent(readCountry())
 
     request("GET", query)
-      .then(function (result) {
+      .then((result) => {
         if (!result.ok) {
           showError(container)
           return
@@ -253,7 +247,7 @@
         cache = { key: rateId + "|" + postcode, points: points }
         renderSelect(container, rateId, points)
       })
-      .catch(function () {
+      .catch(() => {
         showError(container)
       })
   }

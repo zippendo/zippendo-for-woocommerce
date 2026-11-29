@@ -11,9 +11,7 @@
  *   { restUrl: string, nonce: string, strings: { testing, success, error } }
  * (`success`/`error` contain a literal "%s" placeholder, replaced client-side.)
  */
-;(function () {
-  "use strict"
-
+;(() => {
   function onReady(callback) {
     if ("loading" === document.readyState) {
       document.addEventListener("DOMContentLoaded", callback)
@@ -26,7 +24,7 @@
     return template.replace("%s", value)
   }
 
-  onReady(function () {
+  onReady(() => {
     var button = document.getElementById("zippendo-test-connection")
     var result = document.getElementById("zippendo-test-connection-result")
     var settings = window.zippendoAdminSettings
@@ -35,7 +33,7 @@
       return
     }
 
-    button.addEventListener("click", function (event) {
+    button.addEventListener("click", (event) => {
       event.preventDefault()
 
       button.disabled = true
@@ -49,12 +47,8 @@
           "X-WP-Nonce": settings.nonce
         }
       })
-        .then(function (response) {
-          return response.json().then(function (body) {
-            return { ok: response.ok, body: body }
-          })
-        })
-        .then(function (parsed) {
+        .then((response) => response.json().then((body) => ({ ok: response.ok, body: body })))
+        .then((parsed) => {
           if (parsed.ok && parsed.body && true === parsed.body.ok) {
             result.className = "zippendo-test-connection-result zippendo-test-connection-result--success"
             result.textContent = format(settings.strings.success, parsed.body.orgName || "")
@@ -65,11 +59,11 @@
           result.className = "zippendo-test-connection-result zippendo-test-connection-result--error"
           result.textContent = format(settings.strings.error, message)
         })
-        .catch(function () {
+        .catch(() => {
           result.className = "zippendo-test-connection-result zippendo-test-connection-result--error"
           result.textContent = format(settings.strings.error, "")
         })
-        .then(function () {
+        .then(() => {
           button.disabled = false
         })
     })

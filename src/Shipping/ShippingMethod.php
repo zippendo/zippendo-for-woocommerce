@@ -33,7 +33,7 @@ defined( 'ABSPATH' ) || exit;
  * 3. On any failure (transport/auth/http/bad-response `WP_Error`, or a warm negative cache) we log and,
  *    if the merchant enabled it, offer a single flat fallback rate — never a fatal, never a notice.
  *
- * Hard rules honoured here (see the task brief): weight is converted *only* through `wc_get_weight()`;
+ * Hard rules honoured here: weight is converted *only* through `wc_get_weight()`;
  * money is integer cents via `round( x * 100 )`; `wc_add_notice()` is never called from this method
  * (it runs in cart + ajax contexts); and an API failure can never throw out of `calculate_shipping()`.
  */
