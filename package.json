@@ -1,0 +1,33 @@
+{
+  "name": "@zippendo/woocommerce-plugin",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Zippendo for WooCommerce — WordPress plugin, dev tooling, and wp-env environment.",
+  "scripts": {
+    "wp-env": "wp-env",
+    "dev": "wp-env start",
+    "stop": "wp-env stop",
+    "lint": "bash ./bin/php-lint.sh && bun run typecheck && bun run test:client",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "test": "bash ./bin/php-test.sh",
+    "test:client": "bun test client",
+    "seed": "bash ./bin/seed.sh",
+    "mock-api": "bun tests/mock-api/server.ts",
+    "test:e2e": "playwright test",
+    "capture-screenshots": "bun tests/e2e/capture-screenshots.ts",
+    "capture-docs-screenshots": "bun tests/e2e/capture-docs-screenshots.ts",
+    "build": "wp-scripts build",
+    "start": "wp-scripts start"
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.62.0",
+    "@wordpress/browserslist-config": "^6.51.0",
+    "@wordpress/env": "^11.11.0",
+    "@wordpress/scripts": "^33.0.0",
+    "@zippendo/service-point-picker": "workspace:*",
+    "typescript": "catalog:"
+  }
+}

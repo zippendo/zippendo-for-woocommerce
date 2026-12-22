@@ -48,8 +48,8 @@ final class ShippingMethod extends \WC_Shipping_Method {
 	public const METHOD_ID = 'zippendo';
 
 	/**
-	 * WC session key under which the successful rates snapshot is stored for the droppoint selector
-	 * (next phase). See {@see store_snapshot()} for the contract.
+	 * WC session key under which the successful rates snapshot is stored for the service point
+	 * search. See {@see store_snapshot()} for the contract.
 	 *
 	 * @var string
 	 */
@@ -101,7 +101,7 @@ final class ShippingMethod extends \WC_Shipping_Method {
 		$this->id                 = self::METHOD_ID;
 		$this->method_title       = __( 'Zippendo', 'zippendo-for-woocommerce' );
 		$this->method_description = __(
-			'Live shipping rates and pickup point selection from Zippendo. Set your checkout key in WooCommerce → Settings → Shipping → Zippendo, then add this method to a shipping zone.',
+			'Live shipping rates and service point selection from Zippendo. Set your checkout key in WooCommerce → Settings → Shipping → Zippendo, then add this method to a shipping zone.',
 			'zippendo-for-woocommerce'
 		);
 		$this->supports           = array(
@@ -236,7 +236,7 @@ final class ShippingMethod extends \WC_Shipping_Method {
 
 	/**
 	 * Map a successful set of Zippendo rates onto WooCommerce rates, and hand the raw response off to
-	 * the WC session for the droppoint selector.
+	 * the WC session for the service point search.
 	 *
 	 * A rate whose currency differs from the store currency is dropped (with a debug log) rather than
 	 * shown at the wrong price; other rates are unaffected.
@@ -247,8 +247,8 @@ final class ShippingMethod extends \WC_Shipping_Method {
 	 * @return void
 	 */
 	private function handle_success( array $payload, array $rates, array $package ): void {
-		// Store the full response (incl. embedded servicePoints) BEFORE mapping, so the selector has
-		// it even for rate shapes we'd otherwise drop from the WooCommerce rate list.
+		// Store the full response (incl. embedded servicePoints) BEFORE mapping, so the service point
+		// lookup (ServicePointSelection) has it even for rate shapes we'd otherwise drop from the rate list.
 		$this->store_snapshot( $payload, $rates );
 
 		$currency = get_woocommerce_currency();
@@ -337,7 +337,7 @@ final class ShippingMethod extends \WC_Shipping_Method {
 	}
 
 	/**
-	 * Store the successful rates response in the WC session for the droppoint selector (next phase).
+	 * Store the successful rates response in the WC session for the service point search.
 	 *
 	 * Contract: `WC()->session->get( self::SESSION_SNAPSHOT_KEY )` returns
 	 * `[ 'hash' => md5( json(payload) ), 'rates' => <full rates array incl. embedded servicePoints> ]`.

@@ -2,26 +2,26 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Zippendo for WooCommerce 0.1.0\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/zippendo-for-woocommerce\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-07-29T08:38:40+00:00\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
+"POT-Creation-Date: 2026-12-15T23:06:38+00:00\n"
+"Project-Id-Version: Zippendo for WooCommerce 0.3.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/zippendo-for-woocommerce\n"
 "X-Domain: zippendo-for-woocommerce\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #: blocks/service-point/block.json
 msgctxt "block title"
-msgid "Zippendo Pickup Point"
+msgid "Zippendo service point"
 msgstr ""
 
 #: blocks/service-point/block.json
 msgctxt "block description"
-msgid "Pickup point selector for Zippendo service-point shipping rates, shown beneath the chosen rate in the Blocks checkout."
+msgid "Lets your customers choose a service point at checkout when they pick a Zippendo shipping method that delivers to one."
 msgstr ""
 
 #: blocks/service-point/block.json
@@ -45,127 +45,182 @@ msgid "service point"
 msgstr ""
 
 #. Plugin Name of the plugin
-#: zippendo-for-woocommerce.php
+#: zippendo-for-woocommerce.php:3
 msgid "Zippendo for WooCommerce"
 msgstr ""
 
 #. Plugin URI of the plugin
 #. Author URI of the plugin
-#: zippendo-for-woocommerce.php
+#: zippendo-for-woocommerce.php:4
+#: zippendo-for-woocommerce.php:11
 msgid "https://zippendo.com"
 msgstr ""
 
 #. Description of the plugin
-#: zippendo-for-woocommerce.php
-msgid "Live shipping rates and pickup point selection from Zippendo at WooCommerce checkout."
+#: zippendo-for-woocommerce.php:5
+msgid "Live shipping rates and service point selection from Zippendo at WooCommerce checkout."
 msgstr ""
 
 #. Author of the plugin
-#: zippendo-for-woocommerce.php
+#: zippendo-for-woocommerce.php:10
 #: src/Settings.php:99
 #: src/Settings.php:128
 #: src/Shipping/ShippingMethod.php:102
 msgid "Zippendo"
 msgstr ""
 
-#: src/Api/Client.php:170
-msgid "Zippendo rejected the checkout key. Check the key in Zippendo → Settings → Shipping → Zippendo."
+#: src/Api/Client.php:179
+msgid "Zippendo did not accept this checkout key. In Zippendo, generate a new checkout token for this webshop and paste it here."
 msgstr ""
 
 #. translators: %d is the HTTP status code Zippendo returned.
-#: src/Api/Client.php:182
+#: src/Api/Client.php:191
 #, php-format
-msgid "Zippendo API returned an error (HTTP %d)."
+msgid "Zippendo could not answer right now (error %d). Try again in a moment."
 msgstr ""
 
-#: src/Api/Client.php:211
-msgid "Zippendo API returned an unreadable response."
+#: src/Api/Client.php:220
+msgid "Something went wrong while contacting Zippendo. Try again in a moment."
 msgstr ""
 
-#: src/Checkout/ClassicCheckout.php:132
-#: src/Checkout/ClassicCheckout.php:163
-#: build/blocks-service-point.js:3
-msgid "Choose a pickup point"
+#: src/Checkout/ClassicCheckout.php:240
+#: src/Checkout/StoreApi.php:302
+msgid "Please choose a service point for your delivery."
 msgstr ""
 
-#: src/Checkout/ClassicCheckout.php:162
-msgid "Loading pickup points…"
+#. translators: Read out after a search; {count} is the number of service points listed (2 or more). Keep {count} as it is.
+#: src/Checkout/PickerStrings.php:29
+msgid "{count} service points found."
 msgstr ""
 
-#: src/Checkout/ClassicCheckout.php:164
-#: build/blocks-service-point.js:3
-msgid "Select a pickup point…"
+#: src/Checkout/PickerStrings.php:32
+msgid "Choose a service point"
 msgstr ""
 
-#: src/Checkout/ClassicCheckout.php:165
-#: build/blocks-service-point.js:3
-msgid "No pickup points found near this address."
+#. translators: Title of the window that lists the service points.
+#: src/Checkout/PickerStrings.php:34
+msgid "Pickup at a service point"
 msgstr ""
 
-#: src/Checkout/ClassicCheckout.php:166
-#: src/Checkout/ServicePointSelection.php:540
-msgid "Could not load pickup points. Please try again."
+#. translators: Button that closes the service point window.
+#: src/Checkout/PickerStrings.php:36
+msgid "Close"
 msgstr ""
 
-#: src/Checkout/ClassicCheckout.php:167
-msgid "Selected pickup point:"
+#. translators: Label before the name of the service point the shopper chose.
+#: src/Checkout/PickerStrings.php:38
+msgid "Service point:"
 msgstr ""
 
-#. translators: %s is the distance in meters.
-#: src/Checkout/ClassicCheckout.php:169
-#: build/blocks-service-point.js:3
-#, php-format,js-format
-msgid "%s m"
+#. translators: Button that opens the window to choose another service point.
+#: src/Checkout/PickerStrings.php:40
+msgid "Change"
 msgstr ""
 
-#: src/Checkout/ClassicCheckout.php:193
-#: src/Checkout/StoreApi.php:292
-msgid "Please choose a pickup point for your delivery."
+#: src/Checkout/PickerStrings.php:41
+msgid "Find service points"
 msgstr ""
 
-#: src/Checkout/ServicePointSelection.php:128
-msgid "The selected pickup point is no longer available. Please choose another."
+#: src/Checkout/PickerStrings.php:42
+msgid "Searching…"
 msgstr ""
 
-#: src/Checkout/StoreApi.php:200
-msgid "Whether the currently-chosen shipping rate is a Zippendo pickup-point rate."
+#: src/Checkout/PickerStrings.php:43
+msgid "Enter your postcode in the shipping address to see service points."
 msgstr ""
 
-#: src/Checkout/StoreApi.php:206
-msgid "The bare Zippendo rate id of the chosen pickup-point rate, or null."
+#: src/Checkout/PickerStrings.php:44
+#: src/Checkout/ServicePointSelection.php:586
+msgid "Service points could not be loaded. Try again."
 msgstr ""
 
-#: src/Checkout/StoreApi.php:212
-msgid "The pickup points available for the chosen rate near the shipping destination."
+#. translators: Read out after a search that found one service point; {count} is that number. Keep {count} as it is.
+#: src/Checkout/PickerStrings.php:46
+msgid "{count} service point found."
 msgstr ""
 
-#: src/Checkout/StoreApi.php:219
-msgid "The pickup point the shopper has selected for the chosen rate, or null."
+#. translators: {postcode} is the shipping postcode the search used. Keep {postcode} as it is.
+#: src/Checkout/PickerStrings.php:51
+msgid "No service points found near {postcode}."
 msgstr ""
 
-#: src/Checkout/StoreApi.php:249
-msgid "A pickup point could not be selected. Please choose a pickup delivery option and try again."
+#: src/Checkout/PickerStrings.php:52
+msgid "Opening hours"
+msgstr ""
+
+#. translators: In a service point's opening hours: the point is closed on that day.
+#: src/Checkout/PickerStrings.php:54
+msgid "Closed"
+msgstr ""
+
+#: src/Checkout/PickerStrings.php:55
+msgid "Use this service point"
+msgstr ""
+
+#: src/Checkout/PickerStrings.php:56
+msgid "Saving…"
+msgstr ""
+
+#: src/Checkout/PickerStrings.php:57
+msgid "Your service point could not be saved. Try again."
+msgstr ""
+
+#: src/Checkout/PickerStrings.php:58
+#: src/Checkout/ServicePointSelection.php:132
+msgid "This service point is no longer available. Choose another one."
+msgstr ""
+
+#: src/Checkout/PickerStrings.php:59
+msgid "Your shipping method or address changed. Choose a service point again."
+msgstr ""
+
+#: src/Checkout/PickerStrings.php:60
+msgid "Service point saved."
+msgstr ""
+
+#: src/Checkout/PickerStrings.php:61
+msgid "Cancel"
+msgstr ""
+
+#: src/Checkout/StoreApi.php:203
+msgid "Whether the currently-chosen shipping rate is a Zippendo service-point rate."
+msgstr ""
+
+#: src/Checkout/StoreApi.php:209
+msgid "The bare Zippendo rate id of the chosen service-point rate, or null."
+msgstr ""
+
+#: src/Checkout/StoreApi.php:215
+msgid "The service point the shopper has selected for the chosen rate, or null."
+msgstr ""
+
+#: src/Checkout/StoreApi.php:221
+msgid "The shipping country and postcode a chosen service point must be near."
+msgstr ""
+
+#: src/Checkout/StoreApi.php:259
+msgid "Choose a shipping method that delivers to a service point, then choose your service point."
 msgstr ""
 
 #: src/Orders/AdminDisplay.php:153
 #: src/Orders/AdminDisplay.php:168
-msgid "Pickup point"
+msgid "Service point"
 msgstr ""
 
-#: src/Plugin.php:157
+#: src/Plugin.php:159
 msgid "Zippendo for WooCommerce requires WooCommerce to be installed and active."
 msgstr ""
 
-#: src/Rest/CheckoutController.php:156
+#: src/Rest/CheckoutController.php:165
 msgid "A rate id is required."
 msgstr ""
 
-#: src/Rest/CheckoutController.php:188
+#: src/Rest/CheckoutController.php:198
 msgid "A rate id and a service point id are required."
 msgstr ""
 
 #: src/Settings.php:131
-msgid "Connect your store to Zippendo for live shipping rates and pickup point selection at checkout."
+msgid "Connect your store to Zippendo for live shipping rates and service point selection at checkout."
 msgstr ""
 
 #: src/Settings.php:137
@@ -173,7 +228,7 @@ msgid "Checkout API key"
 msgstr ""
 
 #: src/Settings.php:138
-msgid "Paste the checkout key generated for this store in the Zippendo dashboard (Order Channels → WooCommerce). Starts with \"zck_\". This key is never sent to the browser."
+msgid "Paste the checkout token from Zippendo. To get one, open your WooCommerce webshop under Order channels in Zippendo and click Generate token on the Orders & checkout tab."
 msgstr ""
 
 #: src/Settings.php:148
@@ -186,11 +241,11 @@ msgid "Fallback rate"
 msgstr ""
 
 #: src/Settings.php:158
-msgid "Offer a flat fallback shipping rate when Zippendo cannot be reached."
+msgid "Show one shipping method at a fixed price when Zippendo's shipping rates can't be loaded, so your customers can still check out."
 msgstr ""
 
 #: src/Settings.php:165
-msgid "Shown to the shopper at checkout when the fallback rate applies."
+msgid "The name your customers see for this rate at checkout. Leave it empty to show \"Shipping\"."
 msgstr ""
 
 #: src/Settings.php:166
@@ -247,7 +302,7 @@ msgid "Connection failed: %s"
 msgstr ""
 
 #: src/Shipping/ShippingMethod.php:103
-msgid "Live shipping rates and pickup point selection from Zippendo. Set your checkout key in WooCommerce → Settings → Shipping → Zippendo, then add this method to a shipping zone."
+msgid "Live shipping rates and service point selection from Zippendo. Set your checkout key in WooCommerce → Settings → Shipping → Zippendo, then add this method to a shipping zone."
 msgstr ""
 
 #: src/Shipping/ShippingMethod.php:133
@@ -256,8 +311,4 @@ msgstr ""
 
 #: src/Shipping/ShippingMethod.php:135
 msgid "Optional text shown before each Zippendo rate label at checkout (e.g. your store name). Leave blank to show rate labels exactly as Zippendo returns them."
-msgstr ""
-
-#: build/blocks-service-point.js:3
-msgid "Could not select that pickup point. Please try again."
 msgstr ""

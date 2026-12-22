@@ -1,6 +1,6 @@
 <?php
 /**
- * Renders the chosen pickup point on the admin order screen, emails, and the thank-you page.
+ * Renders the chosen service point on the admin order screen, emails, and the thank-you page.
  *
  * @package Zippendo\WooCommerce
  */
@@ -10,7 +10,7 @@ namespace Zippendo\WooCommerce\Orders;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Surfaces the pickup point stored in `_zippendo_service_point` wherever a merchant or shopper looks
+ * Surfaces the service point stored in `_zippendo_service_point` wherever a merchant or shopper looks
  * at the order:
  * - the admin order screen (below the shipping address),
  * - order emails (HTML and plain-text),
@@ -150,7 +150,7 @@ final class AdminDisplay {
 	 */
 	private function render_html( array $point ): void {
 		echo '<section class="zippendo-service-point-display">';
-		echo '<h3>' . esc_html__( 'Pickup point', 'zippendo-for-woocommerce' ) . '</h3>';
+		echo '<h3>' . esc_html__( 'Service point', 'zippendo-for-woocommerce' ) . '</h3>';
 		echo '<address><strong>' . esc_html( (string) $point['name'] ) . '</strong>';
 		foreach ( $this->address_lines( $point ) as $line ) {
 			echo '<br />' . esc_html( $line );
@@ -165,7 +165,7 @@ final class AdminDisplay {
 	 * @return void
 	 */
 	private function render_plain( array $point ): void {
-		echo "\n" . esc_html__( 'Pickup point', 'zippendo-for-woocommerce' ) . ":\n";
+		echo "\n" . esc_html__( 'Service point', 'zippendo-for-woocommerce' ) . ":\n";
 		echo esc_html( (string) $point['name'] ) . "\n";
 		foreach ( $this->address_lines( $point ) as $line ) {
 			echo esc_html( $line ) . "\n";

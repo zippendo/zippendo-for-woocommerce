@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Thin `wp_remote_get()`/`wp_remote_post()` wrapper for the frozen checkout API contract
- * (`ping`, `rates`, `service-points`). Every method returns either the decoded JSON payload
+ * (`ping`, `rates`, `service-points`, and the picker's map and pins). Every method returns either the decoded JSON payload
  * (an array) on success, or a `WP_Error` with a stable code:
  *
  * - `zippendo_auth_error`  — the API returned 401 (invalid/revoked checkout key).
@@ -40,6 +40,14 @@ final class Client implements CheckoutApiClientInterface {
 	 * @var int
 	 */
 	private const DEFAULT_TIMEOUT = 5;
+
+	/**
+	 * The longest wait for {@see Client::picker()}, in seconds. The map and pins are extras on a service point search
+	 * the shopper is waiting for, so they get less time than the points themselves.
+	 *
+	 * @var int
+	 */
+	private const PICKER_TIMEOUT = 3;
 
 	/**
 	 * `wc_get_logger()` source used for every Zippendo log entry.
@@ -101,6 +109,26 @@ final class Client implements CheckoutApiClientInterface {
 	}
 
 	/**
+	 * The service point picker's map key and carrier pins (`GET /checkout/picker`), waiting at most
+	 * {@see Client::PICKER_TIMEOUT} seconds, or the API timeout when that is shorter.
+	 *
+	 * @return array|\WP_Error `{map: {googleMapsApiKey} | null, pins: {carrierSlug: dataUri}, pinsComplete?: bool}`
+	 *                        on success; `pinsComplete` is false when Zippendo left pins out to answer in time, and
+	 *                        absent from an API that predates it.
+	 */
+	public function picker(): array|\WP_Error {
+		$result = $this->request( 'GET', '/checkout/picker', null, max( 1, min( self::PICKER_TIMEOUT, self::timeout() ) ) );
+
+		return $this->validate_shape(
+			$result,
+			static function ( array $decoded ): bool {
+				return array_key_exists( 'map', $decoded ) && isset( $decoded['pins'] ) && is_array( $decoded['pins'] )
+					&& ( ! array_key_exists( 'pinsComplete', $decoded ) || is_bool( $decoded['pinsComplete'] ) );
+			}
+		);
+	}
+
+	/**
 	 * Apply an endpoint-specific minimal shape check to a `request()` result, passing `WP_Error`s
 	 * (transport/auth/http errors already identified by `request()`) through untouched.
 	 *
@@ -128,17 +156,27 @@ final class Client implements CheckoutApiClientInterface {
 	}
 
 	/**
+	 * The upstream request timeout in seconds: the `zippendo_api_timeout` filter over the default.
+	 *
+	 * @return int
+	 */
+	public static function timeout(): int {
+		return (int) apply_filters( 'zippendo_api_timeout', self::DEFAULT_TIMEOUT );
+	}
+
+	/**
 	 * Perform one request and normalize the result.
 	 *
-	 * @param string     $method HTTP method — 'GET' or 'POST'.
-	 * @param string     $path   Path appended to the resolved base URL.
-	 * @param array|null $body   JSON body for POST requests, or null for GET.
+	 * @param string     $method  HTTP method — 'GET' or 'POST'.
+	 * @param string     $path    Path appended to the resolved base URL.
+	 * @param array|null $body    JSON body for POST requests, or null for GET.
+	 * @param int|null   $timeout Seconds to wait; null for {@see Client::timeout()}.
 	 * @return array|\WP_Error
 	 */
-	private function request( string $method, string $path, ?array $body = null ): array|\WP_Error {
+	private function request( string $method, string $path, ?array $body = null, ?int $timeout = null ): array|\WP_Error {
 		$url  = $this->resolve_base_url() . $path;
 		$args = array(
-			'timeout' => (int) apply_filters( 'zippendo_api_timeout', self::DEFAULT_TIMEOUT ),
+			'timeout' => $timeout ?? self::timeout(),
 			'headers' => array(
 				'Authorization' => 'Bearer ' . $this->checkout_key(),
 				'Accept'        => 'application/json',
@@ -167,7 +205,7 @@ final class Client implements CheckoutApiClientInterface {
 
 			return new \WP_Error(
 				'zippendo_auth_error',
-				__( 'Zippendo rejected the checkout key. Check the key in Zippendo → Settings → Shipping → Zippendo.', 'zippendo-for-woocommerce' ),
+				__( 'Zippendo did not accept this checkout key. In Zippendo, generate a new checkout token for this webshop and paste it here.', 'zippendo-for-woocommerce' ),
 				array( 'status' => $status )
 			);
 		}
@@ -179,7 +217,7 @@ final class Client implements CheckoutApiClientInterface {
 				'zippendo_http_error',
 				sprintf(
 					// translators: %d is the HTTP status code Zippendo returned.
-					__( 'Zippendo API returned an error (HTTP %d).', 'zippendo-for-woocommerce' ),
+					__( 'Zippendo could not answer right now (error %d). Try again in a moment.', 'zippendo-for-woocommerce' ),
 					$status
 				),
 				array( 'status' => $status )
@@ -208,7 +246,7 @@ final class Client implements CheckoutApiClientInterface {
 	private function bad_response_error(): \WP_Error {
 		return new \WP_Error(
 			'zippendo_bad_response',
-			__( 'Zippendo API returned an unreadable response.', 'zippendo-for-woocommerce' ),
+			__( 'Something went wrong while contacting Zippendo. Try again in a moment.', 'zippendo-for-woocommerce' ),
 			array( 'status' => 502 )
 		);
 	}

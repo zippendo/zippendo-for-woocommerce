@@ -1,0 +1,322 @@
+# Copyright (C) 2026 Zippendo
+# This file is distributed under the GPLv2 or later.
+# Polish (Poland) translation of Zippendo for WooCommerce.
+#
+# The service point picker's texts are the Magento module's (apps/magento-module/src/i18n/), word for word;
+# the rest follow LOCALE_STYLES in packages/site-i18n/src/translator/glossary.ts:
+#   service point -> punkt odbioru, checkout -> kasa, checkout key -> klucz kasy, shipping rate -> stawka wysyłki
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Zippendo for WooCommerce 0.3.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/zippendo-for-woocommerce\n"
+"Last-Translator: Zippendo\n"
+"Language-Team: Zippendo\n"
+"Language: pl_PL\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-09T03:09:43+00:00\n"
+"PO-Revision-Date: 2026-12-09 09:00+0000\n"
+"Plural-Forms: nplurals=3; plural=(n == 1 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : 2);\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: zippendo-for-woocommerce\n"
+
+#: blocks/service-point/block.json
+msgctxt "block title"
+msgid "Zippendo service point"
+msgstr "Punkt odbioru Zippendo"
+
+#: blocks/service-point/block.json
+msgctxt "block description"
+msgid "Lets your customers choose a service point at checkout when they pick a Zippendo shipping method that delivers to one."
+msgstr "Pozwala klientom wybrać punkt odbioru w kasie, gdy wybiorą metodę dostawy Zippendo z dostawą do punktu odbioru."
+
+#: blocks/service-point/block.json
+msgctxt "block keyword"
+msgid "zippendo"
+msgstr "zippendo"
+
+#: blocks/service-point/block.json
+msgctxt "block keyword"
+msgid "shipping"
+msgstr "wysyłka"
+
+#: blocks/service-point/block.json
+msgctxt "block keyword"
+msgid "pickup"
+msgstr "odbiór"
+
+#: blocks/service-point/block.json
+msgctxt "block keyword"
+msgid "service point"
+msgstr "punkt odbioru"
+
+#. Plugin Name of the plugin
+#: zippendo-for-woocommerce.php:3
+msgid "Zippendo for WooCommerce"
+msgstr "Zippendo for WooCommerce"
+
+#. Plugin URI of the plugin
+#. Author URI of the plugin
+#: zippendo-for-woocommerce.php:4
+#: zippendo-for-woocommerce.php:11
+msgid "https://zippendo.com"
+msgstr "https://zippendo.com"
+
+#. Description of the plugin
+#: zippendo-for-woocommerce.php:5
+msgid "Live shipping rates and service point selection from Zippendo at WooCommerce checkout."
+msgstr "Aktualne stawki wysyłki i wybór punktu odbioru od Zippendo w kasie WooCommerce."
+
+#. Author of the plugin
+#: zippendo-for-woocommerce.php:10
+#: src/Settings.php:99
+#: src/Settings.php:128
+#: src/Shipping/ShippingMethod.php:102
+msgid "Zippendo"
+msgstr "Zippendo"
+
+#: src/Api/Client.php:179
+msgid "Zippendo did not accept this checkout key. In Zippendo, generate a new checkout token for this webshop and paste it here."
+msgstr "Zippendo nie zaakceptowało tego klucza kasy. Wygeneruj w Zippendo nowy token kasy dla tego sklepu internetowego i wklej go tutaj."
+
+#. translators: %d is the HTTP status code Zippendo returned.
+#: src/Api/Client.php:191
+#, php-format
+msgid "Zippendo could not answer right now (error %d). Try again in a moment."
+msgstr "Zippendo nie mogło teraz odpowiedzieć (błąd %d). Spróbuj ponownie za chwilę."
+
+#: src/Api/Client.php:220
+msgid "Something went wrong while contacting Zippendo. Try again in a moment."
+msgstr "Coś poszło nie tak podczas łączenia z Zippendo. Spróbuj ponownie za chwilę."
+
+#: src/Checkout/ClassicCheckout.php:240
+#: src/Checkout/StoreApi.php:302
+msgid "Please choose a service point for your delivery."
+msgstr "Wybierz punkt odbioru dla swojej dostawy."
+
+#. translators: Read out after a search; {count} is the number of service points listed (2 or more). Keep {count} as it is.
+#: src/Checkout/PickerStrings.php:29
+msgid "{count} service points found."
+msgstr "Liczba znalezionych punktów odbioru: {count}."
+
+#: src/Checkout/PickerStrings.php:32
+msgid "Choose a service point"
+msgstr "Wybierz punkt odbioru"
+
+#. translators: Title of the window that lists the service points.
+#: src/Checkout/PickerStrings.php:34
+msgid "Pickup at a service point"
+msgstr "Odbiór w punkcie"
+
+#. translators: Button that closes the service point window.
+#: src/Checkout/PickerStrings.php:36
+msgid "Close"
+msgstr "Zamknij"
+
+#. translators: Label before the name of the service point the shopper chose.
+#: src/Checkout/PickerStrings.php:38
+msgid "Service point:"
+msgstr "Punkt odbioru:"
+
+#. translators: Button that opens the window to choose another service point.
+#: src/Checkout/PickerStrings.php:40
+msgid "Change"
+msgstr "Zmień"
+
+#: src/Checkout/PickerStrings.php:41
+msgid "Find service points"
+msgstr "Znajdź punkty odbioru"
+
+#: src/Checkout/PickerStrings.php:42
+msgid "Searching…"
+msgstr "Wyszukiwanie…"
+
+#: src/Checkout/PickerStrings.php:43
+msgid "Enter your postcode in the shipping address to see service points."
+msgstr "Wpisz kod pocztowy w adresie dostawy, aby zobaczyć punkty odbioru."
+
+#: src/Checkout/PickerStrings.php:44
+#: src/Checkout/ServicePointSelection.php:586
+msgid "Service points could not be loaded. Try again."
+msgstr "Nie udało się wczytać punktów odbioru. Spróbuj ponownie."
+
+#. translators: Read out after a search that found one service point; {count} is that number. Keep {count} as it is.
+#: src/Checkout/PickerStrings.php:46
+msgid "{count} service point found."
+msgstr "Znaleziono {count} punkt odbioru."
+
+#. translators: {postcode} is the shipping postcode the search used. Keep {postcode} as it is.
+#: src/Checkout/PickerStrings.php:51
+msgid "No service points found near {postcode}."
+msgstr "Nie znaleziono punktów odbioru w pobliżu kodu {postcode}."
+
+#: src/Checkout/PickerStrings.php:52
+msgid "Opening hours"
+msgstr "Godziny otwarcia"
+
+#. translators: In a service point's opening hours: the point is closed on that day.
+#: src/Checkout/PickerStrings.php:54
+msgid "Closed"
+msgstr "Zamknięte"
+
+#: src/Checkout/PickerStrings.php:55
+msgid "Use this service point"
+msgstr "Wybierz ten punkt odbioru"
+
+#: src/Checkout/PickerStrings.php:56
+msgid "Saving…"
+msgstr "Zapisywanie…"
+
+#: src/Checkout/PickerStrings.php:57
+msgid "Your service point could not be saved. Try again."
+msgstr "Nie udało się zapisać punktu odbioru. Spróbuj ponownie."
+
+#: src/Checkout/PickerStrings.php:58
+#: src/Checkout/ServicePointSelection.php:132
+msgid "This service point is no longer available. Choose another one."
+msgstr "Ten punkt odbioru jest już niedostępny. Wybierz inny."
+
+#: src/Checkout/PickerStrings.php:59
+msgid "Your shipping method or address changed. Choose a service point again."
+msgstr "Zmieniła się metoda dostawy lub adres. Wybierz ponownie punkt odbioru."
+
+#: src/Checkout/PickerStrings.php:60
+msgid "Service point saved."
+msgstr "Zapisano punkt odbioru."
+
+#: src/Checkout/PickerStrings.php:61
+msgid "Cancel"
+msgstr "Anuluj"
+
+#: src/Checkout/StoreApi.php:203
+msgid "Whether the currently-chosen shipping rate is a Zippendo service-point rate."
+msgstr "Czy wybrana stawka wysyłki jest stawką Zippendo z odbiorem w punkcie."
+
+#: src/Checkout/StoreApi.php:209
+msgid "The bare Zippendo rate id of the chosen service-point rate, or null."
+msgstr "Identyfikator stawki Zippendo bez prefiksu dla wybranej stawki z odbiorem w punkcie lub null."
+
+#: src/Checkout/StoreApi.php:215
+msgid "The service point the shopper has selected for the chosen rate, or null."
+msgstr "Punkt odbioru wybrany przez klienta dla wybranej stawki lub null."
+
+#: src/Checkout/StoreApi.php:221
+msgid "The shipping country and postcode a chosen service point must be near."
+msgstr "Kraj i kod pocztowy dostawy, w pobliżu których musi znajdować się wybrany punkt odbioru."
+
+#: src/Checkout/StoreApi.php:259
+msgid "Choose a shipping method that delivers to a service point, then choose your service point."
+msgstr "Wybierz metodę dostawy do punktu odbioru, a następnie wybierz punkt odbioru."
+
+#: src/Orders/AdminDisplay.php:153
+#: src/Orders/AdminDisplay.php:168
+msgid "Service point"
+msgstr "Punkt odbioru"
+
+#: src/Plugin.php:159
+msgid "Zippendo for WooCommerce requires WooCommerce to be installed and active."
+msgstr "Zippendo for WooCommerce wymaga zainstalowanej i włączonej wtyczki WooCommerce."
+
+#: src/Rest/CheckoutController.php:165
+msgid "A rate id is required."
+msgstr "Wymagany jest identyfikator stawki."
+
+#: src/Rest/CheckoutController.php:198
+msgid "A rate id and a service point id are required."
+msgstr "Wymagany jest identyfikator stawki i identyfikator punktu odbioru."
+
+#: src/Settings.php:131
+msgid "Connect your store to Zippendo for live shipping rates and service point selection at checkout."
+msgstr "Połącz swój sklep z Zippendo, aby wyświetlać w kasie aktualne stawki wysyłki i wybór punktu odbioru."
+
+#: src/Settings.php:137
+msgid "Checkout API key"
+msgstr "Klucz kasy"
+
+#: src/Settings.php:138
+msgid "Paste the checkout token from Zippendo. To get one, open your WooCommerce webshop under Order channels in Zippendo and click Generate token on the Orders & checkout tab."
+msgstr "Wklej token kasy z Zippendo. Aby go uzyskać, otwórz w Zippendo swój sklep internetowy WooCommerce w sekcji Kanały sprzedaży i na karcie Zamówienia i kasa kliknij Wygeneruj token."
+
+#: src/Settings.php:148
+#: src/Settings.php:207
+msgid "Connection"
+msgstr "Połączenie"
+
+#: src/Settings.php:157
+msgid "Fallback rate"
+msgstr "Stawka zapasowa"
+
+#: src/Settings.php:158
+msgid "Show one shipping method at a fixed price when Zippendo's shipping rates can't be loaded, so your customers can still check out."
+msgstr "Pokaż jedną metodę dostawy w stałej cenie, gdy nie można wczytać stawek wysyłki z Zippendo, aby klienci mogli mimo to złożyć zamówienie."
+
+#: src/Settings.php:165
+msgid "The name your customers see for this rate at checkout. Leave it empty to show \"Shipping\"."
+msgstr "Nazwa, którą klienci widzą dla tej stawki w kasie. Zostaw pole puste, aby wyświetlić \"Wysyłka\"."
+
+#: src/Settings.php:166
+msgid "Fallback rate label"
+msgstr "Nazwa stawki zapasowej"
+
+#: src/Settings.php:169
+#: src/Shipping/ShippingMethod.php:315
+msgid "Shipping"
+msgstr "Wysyłka"
+
+#: src/Settings.php:172
+msgid "Flat cost charged for the fallback rate, in the store currency."
+msgstr "Stała kwota pobierana za stawkę zapasową, w walucie sklepu."
+
+#: src/Settings.php:173
+msgid "Fallback rate cost"
+msgstr "Koszt stawki zapasowej"
+
+#: src/Settings.php:180
+msgid "Debug logging"
+msgstr "Logowanie debugowania"
+
+#: src/Settings.php:181
+msgid "Log detailed API request/response summaries to the WooCommerce status log."
+msgstr "Zapisuj szczegółowe podsumowania żądań i odpowiedzi API w dzienniku stanu WooCommerce."
+
+#: src/Settings.php:182
+msgid "Your checkout key is never written to the log, regardless of this setting."
+msgstr "Klucz kasy nigdy nie jest zapisywany w dzienniku, niezależnie od tego ustawienia."
+
+#: src/Settings.php:212
+msgid "Test connection"
+msgstr "Przetestuj połączenie"
+
+#: src/Settings.php:216
+msgid "Save your checkout key, then test the connection."
+msgstr "Zapisz klucz kasy, a następnie przetestuj połączenie."
+
+#: src/Settings.php:287
+msgid "Testing connection…"
+msgstr "Testowanie połączenia…"
+
+#. translators: %s is the connected organization's name.
+#: src/Settings.php:289
+#, php-format
+msgid "Connected to %s"
+msgstr "Połączono z: %s"
+
+#. translators: %s is the error message returned by Zippendo.
+#: src/Settings.php:291
+#, php-format
+msgid "Connection failed: %s"
+msgstr "Połączenie nie powiodło się: %s"
+
+#: src/Shipping/ShippingMethod.php:103
+msgid "Live shipping rates and service point selection from Zippendo. Set your checkout key in WooCommerce → Settings → Shipping → Zippendo, then add this method to a shipping zone."
+msgstr "Aktualne stawki wysyłki i wybór punktu odbioru od Zippendo. Wpisz klucz kasy w WooCommerce → Ustawienia → Wysyłka → Zippendo, a następnie dodaj tę metodę do strefy wysyłki."
+
+#: src/Shipping/ShippingMethod.php:133
+msgid "Label prefix"
+msgstr "Prefiks nazwy"
+
+#: src/Shipping/ShippingMethod.php:135
+msgid "Optional text shown before each Zippendo rate label at checkout (e.g. your store name). Leave blank to show rate labels exactly as Zippendo returns them."
+msgstr "Opcjonalny tekst wyświetlany w kasie przed nazwą każdej stawki Zippendo (np. nazwa sklepu). Pozostaw puste, aby wyświetlać nazwy dokładnie tak, jak przesyła je Zippendo."

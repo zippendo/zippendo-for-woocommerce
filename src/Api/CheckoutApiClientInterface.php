@@ -39,4 +39,11 @@ interface CheckoutApiClientInterface {
 	 * @return array|\WP_Error `{servicePoints: [...]}` on success.
 	 */
 	public function service_points( array $params ): array|\WP_Error;
+
+	/**
+	 * The service point picker's map key and carrier pins (`GET /checkout/picker`).
+	 *
+	 * @return array|\WP_Error `{map: {googleMapsApiKey} | null, pins: {carrierSlug: dataUri}}` on success.
+	 */
+	public function picker(): array|\WP_Error;
 }

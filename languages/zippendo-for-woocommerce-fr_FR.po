@@ -1,0 +1,322 @@
+# Copyright (C) 2026 Zippendo
+# This file is distributed under the GPLv2 or later.
+# French (France) translation of Zippendo for WooCommerce.
+#
+# The service point picker's texts are the Magento module's (apps/magento-module/src/i18n/), word for word;
+# the rest follow LOCALE_STYLES in packages/site-i18n/src/translator/glossary.ts:
+#   service point -> point relais, checkout -> caisse, checkout key -> clé de caisse, shipping rate -> tarif d'expédition
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Zippendo for WooCommerce 0.3.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/zippendo-for-woocommerce\n"
+"Last-Translator: Zippendo\n"
+"Language-Team: Zippendo\n"
+"Language: fr_FR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-09T03:09:43+00:00\n"
+"PO-Revision-Date: 2026-12-09 09:00+0000\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: zippendo-for-woocommerce\n"
+
+#: blocks/service-point/block.json
+msgctxt "block title"
+msgid "Zippendo service point"
+msgstr "Point relais Zippendo"
+
+#: blocks/service-point/block.json
+msgctxt "block description"
+msgid "Lets your customers choose a service point at checkout when they pick a Zippendo shipping method that delivers to one."
+msgstr "Permet à vos clients de choisir un point relais dans la caisse lorsqu'ils choisissent un mode de livraison Zippendo en point relais."
+
+#: blocks/service-point/block.json
+msgctxt "block keyword"
+msgid "zippendo"
+msgstr "zippendo"
+
+#: blocks/service-point/block.json
+msgctxt "block keyword"
+msgid "shipping"
+msgstr "expédition"
+
+#: blocks/service-point/block.json
+msgctxt "block keyword"
+msgid "pickup"
+msgstr "retrait"
+
+#: blocks/service-point/block.json
+msgctxt "block keyword"
+msgid "service point"
+msgstr "point relais"
+
+#. Plugin Name of the plugin
+#: zippendo-for-woocommerce.php:3
+msgid "Zippendo for WooCommerce"
+msgstr "Zippendo for WooCommerce"
+
+#. Plugin URI of the plugin
+#. Author URI of the plugin
+#: zippendo-for-woocommerce.php:4
+#: zippendo-for-woocommerce.php:11
+msgid "https://zippendo.com"
+msgstr "https://zippendo.com"
+
+#. Description of the plugin
+#: zippendo-for-woocommerce.php:5
+msgid "Live shipping rates and service point selection from Zippendo at WooCommerce checkout."
+msgstr "Tarifs d'expédition en temps réel et choix du point relais par Zippendo dans la caisse WooCommerce."
+
+#. Author of the plugin
+#: zippendo-for-woocommerce.php:10
+#: src/Settings.php:99
+#: src/Settings.php:128
+#: src/Shipping/ShippingMethod.php:102
+msgid "Zippendo"
+msgstr "Zippendo"
+
+#: src/Api/Client.php:179
+msgid "Zippendo did not accept this checkout key. In Zippendo, generate a new checkout token for this webshop and paste it here."
+msgstr "Zippendo n'a pas accepté cette clé de caisse. Dans Zippendo, générez un nouveau jeton de caisse pour cette boutique en ligne et collez-le ici."
+
+#. translators: %d is the HTTP status code Zippendo returned.
+#: src/Api/Client.php:191
+#, php-format
+msgid "Zippendo could not answer right now (error %d). Try again in a moment."
+msgstr "Zippendo n'a pas pu répondre pour le moment (erreur %d). Réessayez dans un instant."
+
+#: src/Api/Client.php:220
+msgid "Something went wrong while contacting Zippendo. Try again in a moment."
+msgstr "Un problème est survenu lors de la communication avec Zippendo. Réessayez dans un instant."
+
+#: src/Checkout/ClassicCheckout.php:240
+#: src/Checkout/StoreApi.php:302
+msgid "Please choose a service point for your delivery."
+msgstr "Veuillez choisir un point relais pour votre livraison."
+
+#. translators: Read out after a search; {count} is the number of service points listed (2 or more). Keep {count} as it is.
+#: src/Checkout/PickerStrings.php:29
+msgid "{count} service points found."
+msgstr "{count} points relais trouvés."
+
+#: src/Checkout/PickerStrings.php:32
+msgid "Choose a service point"
+msgstr "Choisissez un point relais"
+
+#. translators: Title of the window that lists the service points.
+#: src/Checkout/PickerStrings.php:34
+msgid "Pickup at a service point"
+msgstr "Retrait en point relais"
+
+#. translators: Button that closes the service point window.
+#: src/Checkout/PickerStrings.php:36
+msgid "Close"
+msgstr "Fermer"
+
+#. translators: Label before the name of the service point the shopper chose.
+#: src/Checkout/PickerStrings.php:38
+msgid "Service point:"
+msgstr "Point relais :"
+
+#. translators: Button that opens the window to choose another service point.
+#: src/Checkout/PickerStrings.php:40
+msgid "Change"
+msgstr "Modifier"
+
+#: src/Checkout/PickerStrings.php:41
+msgid "Find service points"
+msgstr "Trouver des points relais"
+
+#: src/Checkout/PickerStrings.php:42
+msgid "Searching…"
+msgstr "Recherche en cours…"
+
+#: src/Checkout/PickerStrings.php:43
+msgid "Enter your postcode in the shipping address to see service points."
+msgstr "Saisissez votre code postal dans l'adresse de livraison pour voir les points relais."
+
+#: src/Checkout/PickerStrings.php:44
+#: src/Checkout/ServicePointSelection.php:586
+msgid "Service points could not be loaded. Try again."
+msgstr "Impossible de charger les points relais. Veuillez réessayer."
+
+#. translators: Read out after a search that found one service point; {count} is that number. Keep {count} as it is.
+#: src/Checkout/PickerStrings.php:46
+msgid "{count} service point found."
+msgstr "{count} point relais trouvé."
+
+#. translators: {postcode} is the shipping postcode the search used. Keep {postcode} as it is.
+#: src/Checkout/PickerStrings.php:51
+msgid "No service points found near {postcode}."
+msgstr "Aucun point relais trouvé près de {postcode}."
+
+#: src/Checkout/PickerStrings.php:52
+msgid "Opening hours"
+msgstr "Horaires d'ouverture"
+
+#. translators: In a service point's opening hours: the point is closed on that day.
+#: src/Checkout/PickerStrings.php:54
+msgid "Closed"
+msgstr "Fermé"
+
+#: src/Checkout/PickerStrings.php:55
+msgid "Use this service point"
+msgstr "Choisir ce point relais"
+
+#: src/Checkout/PickerStrings.php:56
+msgid "Saving…"
+msgstr "Enregistrement…"
+
+#: src/Checkout/PickerStrings.php:57
+msgid "Your service point could not be saved. Try again."
+msgstr "Impossible d'enregistrer votre point relais. Veuillez réessayer."
+
+#: src/Checkout/PickerStrings.php:58
+#: src/Checkout/ServicePointSelection.php:132
+msgid "This service point is no longer available. Choose another one."
+msgstr "Ce point relais n'est plus disponible. Choisissez-en un autre."
+
+#: src/Checkout/PickerStrings.php:59
+msgid "Your shipping method or address changed. Choose a service point again."
+msgstr "Votre mode de livraison ou votre adresse a changé. Choisissez à nouveau un point relais."
+
+#: src/Checkout/PickerStrings.php:60
+msgid "Service point saved."
+msgstr "Point relais enregistré."
+
+#: src/Checkout/PickerStrings.php:61
+msgid "Cancel"
+msgstr "Annuler"
+
+#: src/Checkout/StoreApi.php:203
+msgid "Whether the currently-chosen shipping rate is a Zippendo service-point rate."
+msgstr "Indique si le tarif d'expédition choisi est un tarif Zippendo en point relais."
+
+#: src/Checkout/StoreApi.php:209
+msgid "The bare Zippendo rate id of the chosen service-point rate, or null."
+msgstr "L'identifiant brut du tarif Zippendo en point relais choisi, ou null."
+
+#: src/Checkout/StoreApi.php:215
+msgid "The service point the shopper has selected for the chosen rate, or null."
+msgstr "Le point relais choisi par le client pour le tarif sélectionné, ou null."
+
+#: src/Checkout/StoreApi.php:221
+msgid "The shipping country and postcode a chosen service point must be near."
+msgstr "Le pays et le code postal de livraison près desquels un point relais choisi doit se trouver."
+
+#: src/Checkout/StoreApi.php:259
+msgid "Choose a shipping method that delivers to a service point, then choose your service point."
+msgstr "Choisissez un mode de livraison en point relais, puis choisissez votre point relais."
+
+#: src/Orders/AdminDisplay.php:153
+#: src/Orders/AdminDisplay.php:168
+msgid "Service point"
+msgstr "Point relais"
+
+#: src/Plugin.php:159
+msgid "Zippendo for WooCommerce requires WooCommerce to be installed and active."
+msgstr "Zippendo for WooCommerce nécessite que WooCommerce soit installé et activé."
+
+#: src/Rest/CheckoutController.php:165
+msgid "A rate id is required."
+msgstr "Un identifiant de tarif est requis."
+
+#: src/Rest/CheckoutController.php:198
+msgid "A rate id and a service point id are required."
+msgstr "Un identifiant de tarif et un identifiant de point relais sont requis."
+
+#: src/Settings.php:131
+msgid "Connect your store to Zippendo for live shipping rates and service point selection at checkout."
+msgstr "Connectez votre boutique à Zippendo pour afficher des tarifs d'expédition en temps réel et le choix d'un point relais dans la caisse."
+
+#: src/Settings.php:137
+msgid "Checkout API key"
+msgstr "Clé de caisse"
+
+#: src/Settings.php:138
+msgid "Paste the checkout token from Zippendo. To get one, open your WooCommerce webshop under Order channels in Zippendo and click Generate token on the Orders & checkout tab."
+msgstr "Collez le jeton de caisse de Zippendo. Pour en obtenir un, ouvrez votre boutique en ligne WooCommerce sous Canaux de vente dans Zippendo et cliquez sur Générer un jeton dans l'onglet Commandes et caisse."
+
+#: src/Settings.php:148
+#: src/Settings.php:207
+msgid "Connection"
+msgstr "Connexion"
+
+#: src/Settings.php:157
+msgid "Fallback rate"
+msgstr "Tarif de secours"
+
+#: src/Settings.php:158
+msgid "Show one shipping method at a fixed price when Zippendo's shipping rates can't be loaded, so your customers can still check out."
+msgstr "Afficher un mode de livraison à prix fixe lorsque les tarifs d'expédition de Zippendo ne peuvent pas être chargés, pour que vos clients puissent quand même passer commande."
+
+#: src/Settings.php:165
+msgid "The name your customers see for this rate at checkout. Leave it empty to show \"Shipping\"."
+msgstr "Le nom que vos clients voient pour ce tarif dans la caisse. Laissez le champ vide pour afficher \"Expédition\"."
+
+#: src/Settings.php:166
+msgid "Fallback rate label"
+msgstr "Libellé du tarif de secours"
+
+#: src/Settings.php:169
+#: src/Shipping/ShippingMethod.php:315
+msgid "Shipping"
+msgstr "Expédition"
+
+#: src/Settings.php:172
+msgid "Flat cost charged for the fallback rate, in the store currency."
+msgstr "Montant fixe facturé pour le tarif de secours, dans la devise de la boutique."
+
+#: src/Settings.php:173
+msgid "Fallback rate cost"
+msgstr "Coût du tarif de secours"
+
+#: src/Settings.php:180
+msgid "Debug logging"
+msgstr "Journal de débogage"
+
+#: src/Settings.php:181
+msgid "Log detailed API request/response summaries to the WooCommerce status log."
+msgstr "Enregistrer des résumés détaillés des requêtes et réponses API dans le journal d'état de WooCommerce."
+
+#: src/Settings.php:182
+msgid "Your checkout key is never written to the log, regardless of this setting."
+msgstr "Votre clé de caisse n'est jamais écrite dans le journal, quel que soit ce réglage."
+
+#: src/Settings.php:212
+msgid "Test connection"
+msgstr "Tester la connexion"
+
+#: src/Settings.php:216
+msgid "Save your checkout key, then test the connection."
+msgstr "Enregistrez votre clé de caisse, puis testez la connexion."
+
+#: src/Settings.php:287
+msgid "Testing connection…"
+msgstr "Test de la connexion…"
+
+#. translators: %s is the connected organization's name.
+#: src/Settings.php:289
+#, php-format
+msgid "Connected to %s"
+msgstr "Connecté à %s"
+
+#. translators: %s is the error message returned by Zippendo.
+#: src/Settings.php:291
+#, php-format
+msgid "Connection failed: %s"
+msgstr "Échec de la connexion : %s"
+
+#: src/Shipping/ShippingMethod.php:103
+msgid "Live shipping rates and service point selection from Zippendo. Set your checkout key in WooCommerce → Settings → Shipping → Zippendo, then add this method to a shipping zone."
+msgstr "Tarifs d'expédition en temps réel et choix du point relais par Zippendo. Renseignez votre clé de caisse dans WooCommerce → Réglages → Expédition → Zippendo, puis ajoutez ce mode à une zone d'expédition."
+
+#: src/Shipping/ShippingMethod.php:133
+msgid "Label prefix"
+msgstr "Préfixe du libellé"
+
+#: src/Shipping/ShippingMethod.php:135
+msgid "Optional text shown before each Zippendo rate label at checkout (e.g. your store name). Leave blank to show rate labels exactly as Zippendo returns them."
+msgstr "Texte facultatif affiché avant chaque libellé de tarif Zippendo dans la caisse (par ex. le nom de votre boutique). Laissez vide pour afficher les libellés tels que Zippendo les renvoie."

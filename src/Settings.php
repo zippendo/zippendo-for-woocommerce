@@ -129,14 +129,14 @@ final class Settings {
 				'type'  => 'title',
 				'id'    => 'zippendo_settings_title',
 				'desc'  => __(
-					'Connect your store to Zippendo for live shipping rates and pickup point selection at checkout.',
+					'Connect your store to Zippendo for live shipping rates and service point selection at checkout.',
 					'zippendo-for-woocommerce'
 				),
 			),
 			array(
 				'title'    => __( 'Checkout API key', 'zippendo-for-woocommerce' ),
 				'desc_tip' => __(
-					'Paste the checkout key generated for this store in the Zippendo dashboard (Order Channels → WooCommerce). Starts with "zck_". This key is never sent to the browser.',
+					'Paste the checkout token from Zippendo. To get one, open your WooCommerce webshop under Order channels in Zippendo and click Generate token on the Orders & checkout tab.',
 					'zippendo-for-woocommerce'
 				),
 				'id'       => self::OPTION_CHECKOUT_KEY,
@@ -155,14 +155,14 @@ final class Settings {
 			),
 			array(
 				'title'         => __( 'Fallback rate', 'zippendo-for-woocommerce' ),
-				'desc'          => __( 'Offer a flat fallback shipping rate when Zippendo cannot be reached.', 'zippendo-for-woocommerce' ),
+				'desc'          => __( 'Show one shipping method at a fixed price when Zippendo\'s shipping rates can\'t be loaded, so your customers can still check out.', 'zippendo-for-woocommerce' ),
 				'id'            => self::OPTION_FALLBACK_ENABLED,
 				'type'          => 'checkbox',
 				'default'       => 'no',
 				'checkboxgroup' => 'start',
 			),
 			array(
-				'desc_tip' => __( 'Shown to the shopper at checkout when the fallback rate applies.', 'zippendo-for-woocommerce' ),
+				'desc_tip' => __( 'The name your customers see for this rate at checkout. Leave it empty to show "Shipping".', 'zippendo-for-woocommerce' ),
 				'title'    => __( 'Fallback rate label', 'zippendo-for-woocommerce' ),
 				'id'       => self::OPTION_FALLBACK_LABEL,
 				'type'     => 'text',

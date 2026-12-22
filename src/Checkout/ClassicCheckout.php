@@ -1,6 +1,6 @@
 <?php
 /**
- * Classic ([woocommerce_checkout]) checkout integration: pickup-point selector + order meta.
+ * Classic ([woocommerce_checkout]) checkout integration: the service point picker + order meta.
  *
  * @package Zippendo\WooCommerce
  */
@@ -8,23 +8,25 @@
 namespace Zippendo\WooCommerce\Checkout;
 
 use Zippendo\WooCommerce\Orders\OrderMeta;
-use Zippendo\WooCommerce\Checkout\ServicePointSelection;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Wires the pickup-point selector into the CLASSIC checkout (the `[woocommerce_checkout]`
- * shortcode). The Blocks checkout is a later phase and provides its own UI; both funnel through the
+ * Wires the shared service point picker into the CLASSIC checkout (the `[woocommerce_checkout]`
+ * shortcode). The Blocks checkout mounts the same picker from its inner block; both funnel through the
  * shared {@see OrderMeta::write()} so the stored contract is identical.
  *
  * Flow:
  * 1. {@see render_service_point_container()} on `woocommerce_after_shipping_rate` prints the empty
- *    `#zippendo-service-point` container beneath the chosen Zippendo service-point rate. This hook
- *    fires both on the initial checkout render AND inside the `update_order_review` AJAX re-render
- *    (which defines `WOOCOMMERCE_CHECKOUT`, so `is_checkout()` is true in both), which is what lets
- *    the container appear the moment the shopper selects the pickup rate.
- * 2. {@see assets/droppoint.js} (enqueued by {@see maybe_enqueue_assets()}) fills that container
- *    with a live `<select>` of nearby points and POSTs the chosen one back to the REST controller.
+ *    `#zippendo-service-point` container beneath the chosen Zippendo service-point rate, carrying the
+ *    rate and the shipping destination the store checks a point against. This hook fires both on the
+ *    initial checkout render AND inside the `update_order_review` AJAX re-render (which defines
+ *    `WOOCOMMERCE_CHECKOUT`, so `is_checkout()` is true in both), which is what lets the container
+ *    appear the moment the shopper selects the pickup rate.
+ * 2. `build/classic-service-point.js` (from `client/classic/`, enqueued by {@see maybe_enqueue_assets()}
+ *    on top of the picker bundle) moves the picker into that container after every re-render; the
+ *    picker searches through the `zippendo/v1/service-points` REST route and stores the chosen point
+ *    through `POST /zippendo/v1/service-point` (`DELETE` to forget it).
  * 3. {@see validate_selection()} on `woocommerce_after_checkout_validation` blocks order placement
  *    when a service-point rate is chosen without a valid, rate-matching selection.
  * 4. {@see write_order_meta()} on `woocommerce_checkout_create_order` stamps the canonical meta, and
@@ -47,11 +49,24 @@ final class ClassicCheckout {
 	private const RATE_META_RATE_ID = 'zippendo_rate_id';
 
 	/**
-	 * Script handle for the droppoint selector.
+	 * Script handle for the built classic-checkout entry.
 	 *
 	 * @var string
 	 */
-	private const SCRIPT_HANDLE = 'zippendo-droppoint';
+	public const SCRIPT_HANDLE = 'zippendo-classic-service-point';
+
+	/**
+	 * Build path (relative to the plugin root) of the entry and its generated asset manifest.
+	 */
+	private const BUILD_SCRIPT = 'build/classic-service-point.js';
+	private const BUILD_ASSET  = 'build/classic-service-point.asset.php';
+
+	/**
+	 * The global the entry reads its settings from.
+	 *
+	 * @var string
+	 */
+	private const CONFIG_GLOBAL = 'zippendoClassicCheckout';
 
 	/**
 	 * Session store for the chosen point. Injectable for tests.
@@ -68,14 +83,40 @@ final class ClassicCheckout {
 	private OrderMeta $order_meta;
 
 	/**
+	 * Shared service point service, for the destination a point is checked against.
+	 *
+	 * @var ServicePointSelection
+	 */
+	private ServicePointSelection $selection;
+
+	/**
+	 * Plugin root filesystem path (with trailing slash). Injectable for tests.
+	 *
+	 * @var string
+	 */
+	private string $plugin_path;
+
+	/**
+	 * Plugin root URL (with trailing slash). Injectable for tests.
+	 *
+	 * @var string
+	 */
+	private string $plugin_url;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SessionStore|null $session_store Optional store override (tests).
 	 * @param OrderMeta|null    $order_meta    Optional writer override (tests).
+	 * @param string|null       $plugin_path   Plugin root path (defaults to `ZIPPENDO_WC_PATH`).
+	 * @param string|null       $plugin_url    Plugin root URL (defaults to `ZIPPENDO_WC_URL`).
 	 */
-	public function __construct( ?SessionStore $session_store = null, ?OrderMeta $order_meta = null ) {
+	public function __construct( ?SessionStore $session_store = null, ?OrderMeta $order_meta = null, ?string $plugin_path = null, ?string $plugin_url = null ) {
 		$this->session_store = $session_store ?? new SessionStore();
 		$this->order_meta    = $order_meta ?? new OrderMeta( $this->session_store );
+		$this->selection     = new ServicePointSelection( null, $this->session_store );
+		$this->plugin_path   = $plugin_path ?? ( defined( 'ZIPPENDO_WC_PATH' ) ? (string) ZIPPENDO_WC_PATH : '' );
+		$this->plugin_url    = $plugin_url ?? ( defined( 'ZIPPENDO_WC_URL' ) ? (string) ZIPPENDO_WC_URL : '' );
 	}
 
 	/**
@@ -92,7 +133,7 @@ final class ClassicCheckout {
 	}
 
 	/**
-	 * Print the pickup-point container beneath a chosen Zippendo service-point rate.
+	 * Print the picker's container beneath a chosen Zippendo service-point rate.
 	 *
 	 * @param mixed $method A `WC_Shipping_Rate` (validated defensively).
 	 * @param mixed $index  The package index this rate belongs to.
@@ -126,15 +167,22 @@ final class ClassicCheckout {
 			return;
 		}
 
+		$label       = is_callable( array( $method, 'get_label' ) ) ? (string) $method->get_label() : '';
+		$destination = $this->selection->destination();
+
 		printf(
-			'<div id="zippendo-service-point" class="zippendo-service-point" data-rate-id="%1$s"><p class="zippendo-service-point__intro">%2$s</p></div>',
+			'<div id="zippendo-service-point" class="zippendo-service-point" data-rate-id="%1$s" data-rate-label="%2$s" data-country="%3$s" data-postcode="%4$s"></div>',
 			esc_attr( $bare_rate_id ),
-			esc_html__( 'Choose a pickup point', 'zippendo-for-woocommerce' )
+			esc_attr( $label ),
+			esc_attr( $destination['countryCode'] ),
+			esc_attr( $destination['postalCode'] )
 		);
 	}
 
 	/**
-	 * Enqueue and localize the droppoint script — checkout page only.
+	 * Enqueue the picker bundle, its stylesheet and the classic entry with its settings — on the
+	 * classic checkout page only (a page holding the checkout block mounts the picker from the block).
+	 * `is_checkout()` is also true on the order-received and order-pay pages, where no rate is chosen.
 	 *
 	 * @return void
 	 */
@@ -142,33 +190,32 @@ final class ClassicCheckout {
 		if ( ! function_exists( 'is_checkout' ) || ! is_checkout() ) {
 			return;
 		}
+		if ( function_exists( 'is_wc_endpoint_url' ) && ( is_wc_endpoint_url( 'order-received' ) || is_wc_endpoint_url( 'order-pay' ) ) ) {
+			return;
+		}
+		if ( function_exists( 'has_block' ) && has_block( 'woocommerce/checkout' ) ) {
+			return;
+		}
 
+		$asset = BuildAsset::read( $this->plugin_path . self::BUILD_ASSET );
+
+		PickerAssets::register( $this->plugin_url );
+		wp_enqueue_style( PickerAssets::HANDLE );
 		wp_enqueue_script(
 			self::SCRIPT_HANDLE,
-			ZIPPENDO_WC_URL . 'assets/droppoint.js',
-			array( 'jquery' ),
-			ZIPPENDO_WC_VERSION,
+			$this->plugin_url . self::BUILD_SCRIPT,
+			array_merge( $asset['dependencies'], array( PickerAssets::HANDLE ) ),
+			$asset['version'],
 			true
 		);
 
-		wp_localize_script(
+		$config              = PickerAssets::script_config( $this->plugin_url );
+		$config['selection'] = $this->localized_selection();
+		wp_add_inline_script(
 			self::SCRIPT_HANDLE,
-			'zippendoDroppoint',
-			array(
-				'restUrl'   => esc_url_raw( rest_url( 'zippendo/v1' ) ),
-				'nonce'     => wp_create_nonce( 'wp_rest' ),
-				'selection' => $this->localized_selection(),
-				'strings'   => array(
-					'loading'      => __( 'Loading pickup points…', 'zippendo-for-woocommerce' ),
-					'choose'       => __( 'Choose a pickup point', 'zippendo-for-woocommerce' ),
-					'placeholder'  => __( 'Select a pickup point…', 'zippendo-for-woocommerce' ),
-					'none'         => __( 'No pickup points found near this address.', 'zippendo-for-woocommerce' ),
-					'error'        => __( 'Could not load pickup points. Please try again.', 'zippendo-for-woocommerce' ),
-					'selected'     => __( 'Selected pickup point:', 'zippendo-for-woocommerce' ),
-					// translators: %s is the distance in meters.
-					'distanceUnit' => __( '%s m', 'zippendo-for-woocommerce' ),
-				),
-			)
+			// `wp_localize_script()` would turn the numbers into strings; JSON_HEX_TAG keeps a point name from closing the tag.
+			sprintf( 'window.%s = %s;', self::CONFIG_GLOBAL, wp_json_encode( $config, JSON_HEX_TAG ) ),
+			'before'
 		);
 	}
 
@@ -190,7 +237,7 @@ final class ClassicCheckout {
 		if ( is_object( $errors ) && is_callable( array( $errors, 'add' ) ) ) {
 			$errors->add(
 				'zippendo_service_point',
-				__( 'Please choose a pickup point for your delivery.', 'zippendo-for-woocommerce' )
+				__( 'Please choose a service point for your delivery.', 'zippendo-for-woocommerce' )
 			);
 		}
 	}
@@ -257,7 +304,7 @@ final class ClassicCheckout {
 	}
 
 	/**
-	 * The current stored selection, shaped for the front-end restore-after-reload, or null.
+	 * The current stored selection, shaped for the picker's first render, or null.
 	 *
 	 * @return array{rateId: string, point: array<string, mixed>}|null
 	 */

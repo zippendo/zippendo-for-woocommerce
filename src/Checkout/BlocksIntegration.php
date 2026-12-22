@@ -1,6 +1,6 @@
 <?php
 /**
- * WooCommerce Blocks integration: registers the pickup-point inner-block frontend script.
+ * WooCommerce Blocks integration: registers the service point inner-block frontend script.
  *
  * @package Zippendo\WooCommerce
  */
@@ -22,11 +22,12 @@ defined( 'ABSPATH' ) || exit;
  * registry then enqueues our {@see get_script_handles()} alongside the checkout block's own scripts and
  * calls {@see initialize()} once.
  *
- * The frontend bundle (built by `@wordpress/scripts` into `build/blocks-service-point.js`, with a
+ * The frontend bundle (built by `@wordpress/scripts` into `build/blocks-checkout.js`, with a
  * `*.asset.php` carrying its extracted dependency handles + content hash) registers a forced inner
- * block under `woocommerce/checkout-shipping-methods-block`. The `wc-blocks-checkout` handle in the
- * asset deps is what makes `window.wc.blocksCheckout` available to it (and satisfies WC 10.9's
- * `DependencyDetection` global-usage guard).
+ * block under `woocommerce/checkout-shipping-methods-block` that mounts the shared service point picker
+ * ({@see PickerAssets}, a script dependency; its stylesheet is enqueued with the checkout block). The
+ * `wc-blocks-checkout` handle in the asset deps is what makes `window.wc.blocksCheckout` available to it
+ * (and satisfies WC 10.9's `DependencyDetection` global-usage guard).
  */
 final class BlocksIntegration implements IntegrationInterface {
 
@@ -38,12 +39,13 @@ final class BlocksIntegration implements IntegrationInterface {
 	public const SCRIPT_HANDLE = 'zippendo-service-point-block';
 
 	/**
-	 * Build path (relative to the plugin root) of the bundle and its generated asset manifest.
+	 * Build path (relative to the plugin root) of the bundle and its generated asset manifest. Up to
+	 * 0.2.0 the bundle was `build/blocks-service-point.js`, which lists the points the cart extension
+	 * sent; the extension no longer sends them, so a cache that ignores `?ver=` must never answer the
+	 * new store with that file.
 	 */
-	private const BUILD_SCRIPT = 'build/blocks-service-point.js';
-	private const BUILD_ASSET  = 'build/blocks-service-point.asset.php';
-	// `@wordpress/scripts` emits extracted styles with a `style-` prefix (`style-<entry>.css`).
-	private const BUILD_STYLE = 'build/style-blocks-service-point.css';
+	private const BUILD_SCRIPT = 'build/blocks-checkout.js';
+	private const BUILD_ASSET  = 'build/blocks-checkout.asset.php';
 
 	/**
 	 * Plugin root filesystem path (with trailing slash). Injectable for tests.
@@ -72,41 +74,43 @@ final class BlocksIntegration implements IntegrationInterface {
 
 	/**
 	 * The integration name — the key WooCommerce Blocks tracks this integration under, and the
-	 * `cartData.extensions.<name>` namespace ({@see StoreApi::NAMESPACE}).
+	 * `cartData.extensions.<name>` namespace ({@see StoreApi::EXTENSION_NAMESPACE}).
 	 *
 	 * @return string
 	 */
 	public function get_name() {
-		return StoreApi::NAMESPACE;
+		return StoreApi::EXTENSION_NAMESPACE;
 	}
 
 	/**
-	 * Register (not enqueue) the built frontend script + its translations + optional style. The Blocks
-	 * IntegrationRegistry enqueues the handle for us as part of the checkout block's scripts.
+	 * Register (not enqueue) the built frontend script on top of the picker bundle. The Blocks
+	 * IntegrationRegistry enqueues the handle for us as part of the checkout block's scripts; it calls
+	 * this on every request, so the picker's stylesheet waits for the checkout block itself.
 	 *
 	 * @return void
 	 */
 	public function initialize() {
-		$asset = $this->asset_data();
+		$asset = BuildAsset::read( $this->plugin_path . self::BUILD_ASSET );
 
+		PickerAssets::register( $this->plugin_url );
 		wp_register_script(
 			self::SCRIPT_HANDLE,
 			$this->plugin_url . self::BUILD_SCRIPT,
-			$asset['dependencies'],
+			array_merge( $asset['dependencies'], array( PickerAssets::HANDLE ) ),
 			$asset['version'],
 			true
 		);
 
-		wp_set_script_translations( self::SCRIPT_HANDLE, 'zippendo-for-woocommerce', $this->plugin_path . 'languages' );
+		add_action( 'woocommerce_blocks_enqueue_checkout_block_scripts_after', array( $this, 'enqueue_style' ) );
+	}
 
-		if ( file_exists( $this->plugin_path . self::BUILD_STYLE ) ) {
-			wp_register_style(
-				self::SCRIPT_HANDLE,
-				$this->plugin_url . self::BUILD_STYLE,
-				array(),
-				$asset['version']
-			);
-		}
+	/**
+	 * Enqueue the picker's stylesheet with the checkout block.
+	 *
+	 * @return void
+	 */
+	public function enqueue_style(): void {
+		wp_enqueue_style( PickerAssets::HANDLE );
 	}
 
 	/**
@@ -129,42 +133,12 @@ final class BlocksIntegration implements IntegrationInterface {
 	}
 
 	/**
-	 * Small, non-secret initial data made available to the block on the client
-	 * (`getSetting('zippendo_data')`): the current stored selection, if any. The block primarily reads
-	 * the live `cartData.extensions.zippendo` (which refreshes per cart fetch); this is a static seed.
+	 * The picker's settings, for the block on the client (`getSetting('zippendo_data')`). The stored
+	 * point comes from the live `cartData.extensions.zippendo` instead, which refreshes per cart fetch.
 	 *
 	 * @return array<string, mixed>
 	 */
 	public function get_script_data() {
-		$selection = ( new SessionStore() )->get_selected_point();
-
-		return array(
-			'selectedServicePoint' => ( is_array( $selection ) && isset( $selection['point'] ) && is_array( $selection['point'] ) ) ? $selection['point'] : null,
-		);
-	}
-
-	/**
-	 * Read the generated `*.asset.php` (dependency handles + content-hash version). Falls back to no
-	 * dependencies + the plugin version when the build manifest is missing.
-	 *
-	 * @return array{dependencies: string[], version: string}
-	 */
-	private function asset_data(): array {
-		$asset_path = $this->plugin_path . self::BUILD_ASSET;
-
-		if ( is_readable( $asset_path ) ) {
-			$asset = include $asset_path;
-			if ( is_array( $asset ) && isset( $asset['dependencies'], $asset['version'] ) && is_array( $asset['dependencies'] ) ) {
-				return array(
-					'dependencies' => array_map( 'strval', $asset['dependencies'] ),
-					'version'      => (string) $asset['version'],
-				);
-			}
-		}
-
-		return array(
-			'dependencies' => array(),
-			'version'      => defined( 'ZIPPENDO_WC_VERSION' ) ? (string) ZIPPENDO_WC_VERSION : '',
-		);
+		return PickerAssets::script_config( $this->plugin_url );
 	}
 }

@@ -9,6 +9,7 @@ namespace Zippendo\WooCommerce;
 
 use Zippendo\WooCommerce\Checkout\BlocksIntegration;
 use Zippendo\WooCommerce\Checkout\ClassicCheckout;
+use Zippendo\WooCommerce\Checkout\PickerAssets;
 use Zippendo\WooCommerce\Checkout\StoreApi;
 use Zippendo\WooCommerce\Orders\AdminDisplay;
 use Zippendo\WooCommerce\Rest\CheckoutController;
@@ -78,10 +79,10 @@ final class Plugin {
 	 * Register the plugin's WordPress and WooCommerce hooks.
 	 *
 	 * Wires the settings screen, the checkout REST routes (admin connection-check + the public
-	 * pickup-point selector), the Zippendo shipping method (so it can be attached to shipping zones
-	 * and rate the cart at checkout), the classic-checkout pickup-point selector + order-meta writer,
-	 * the Blocks (Store API) pickup-point selector + inner-block integration, and the
-	 * admin/email/thank-you pickup-point display.
+	 * service point search and choice the picker calls), the Zippendo shipping method (so it can be
+	 * attached to shipping zones and rate the cart at checkout), the shared service point picker on the
+	 * classic checkout + order-meta writer, the picker on the Blocks checkout (Store API + inner-block
+	 * integration), and the admin/email/thank-you service point display.
 	 *
 	 * @return void
 	 */
@@ -98,6 +99,7 @@ final class Plugin {
 		);
 
 		( new ClassicCheckout() )->register();
+		PickerAssets::register_nonce_refresh();
 		( new AdminDisplay() )->register();
 
 		// Blocks checkout: register the Store API extension/callback/order hooks once the Store API is

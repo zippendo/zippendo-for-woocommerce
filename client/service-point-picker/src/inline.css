@@ -1,0 +1,180 @@
+/* The checkout mount (inline.ts), appended after picker.css in the browser bundle's stylesheet. Kept out of
+   picker.css, which Shopify's theme build copies as the cart's stylesheet: the cart needs none of these rules. */
+
+.zp-ps-checkout {
+  margin: 0.75em 0;
+}
+
+.zp-ps-checkout__box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em 1em;
+  padding: 0.75em 1em;
+  border: 2px solid var(--zp-ps-line);
+  border-radius: var(--zp-ps-radius);
+}
+
+.zp-ps-checkout__point {
+  flex: 1 1 12em;
+  min-width: 0;
+}
+
+.zp-ps-checkout__name {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.zp-ps-checkout__address {
+  margin: 0.25em 0 0;
+  font-size: 0.875em;
+  opacity: 0.8;
+  overflow-wrap: anywhere;
+}
+
+.zp-ps-checkout__box .zp-ps-error {
+  flex-basis: 100%;
+}
+
+/* The window has no search fields, so the search row holds only progress or a failure, and nothing most of the time. */
+.zp-ps-checkout .zp-ps-panel__search:empty {
+  display: none;
+}
+
+/* Host isolation. The mount sits inside the checkout's own containers, whose rules reach in: WooCommerce 10.9's classic
+   checkout prints it in `ul#shipping_method li` inside the review table's `tfoot td` (`font-weight: 700` on the cell;
+   on `li` a margin and `line-height: 1.5em`; `li label { display: inline }`, which broke a point's row apart; a margin
+   on `li input`), its block theme stylesheet adds `.woocommerce-page label { margin-bottom: .7em }`, Twenty
+   Twenty-Five outlines any `:focus`, and Luma puts margins on `ul > li` and `input[type="radio"]` and paints
+   `button:focus, button:active`. So the root sets what a cell passes down, and the rules below restate the picker's
+   own values for the properties such rules set. `:not(#zp-ps-weight)` matches every element and counts as an ID, so
+   these outrank host rules with one ID. Only the checkout bundle carries them; the Shopify cart's stylesheet is
+   picker.css alone. */
+.zp-ps-checkout:not(#zp-ps-weight) {
+  font-style: normal;
+  font-weight: normal;
+  line-height: 1.4;
+  text-indent: 0;
+  text-transform: none;
+  white-space: normal;
+  word-spacing: normal;
+}
+
+.zp-ps-checkout:not(#zp-ps-weight) .zp-ps-checkout__name {
+  margin: 0;
+  font-weight: 600;
+}
+
+.zp-ps-checkout:not(#zp-ps-weight) .zp-ps-checkout__address {
+  margin: 0.25em 0 0;
+}
+
+.zp-ps-checkout:not(#zp-ps-weight) .zp-ps-points {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zp-ps-checkout:not(#zp-ps-weight) .zp-ps-point {
+  margin: 0;
+  padding: 0.75em;
+  line-height: inherit;
+  list-style: none;
+}
+
+.zp-ps-checkout:not(#zp-ps-weight) .zp-ps-point__radio {
+  margin: 0.15em 0 0;
+}
+
+.zp-ps-checkout:not(#zp-ps-weight) .zp-ps-point__label {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+/* The carrier's pin is an `img`, which WooCommerce's `.woocommerce img { height: auto; max-width: 100% }` and a theme's
+   own `img` rules (display, margins, borders, rounded corners, shadows) reach. */
+.zp-ps-checkout:not(#zp-ps-weight) .zp-ps-point__pin {
+  display: block;
+  width: 1.3em;
+  height: 1.6em;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Opening hours start at the name and address: past the pin's width and the label's gap, divided by this element's font
+   size. Not in picker.css, because the Shopify cart keeps the look live stores have until a cart change ships. */
+.zp-ps-checkout:not(#zp-ps-weight) .zp-ps-hours {
+  margin: 0.375em 0 0 calc((1.3em + 0.625em) / 0.875);
+  padding: 0;
+}
+
+.zp-ps-checkout:not(#zp-ps-weight) .zp-ps-hours__table dt,
+.zp-ps-checkout:not(#zp-ps-weight) .zp-ps-hours__table dd {
+  margin: 0;
+  font-weight: inherit;
+}
+
+.zp-ps-checkout:not(#zp-ps-weight) .zp-ps-hours__lines {
+  margin: 0.5em 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zp-ps-checkout:not(#zp-ps-weight) .zp-ps-hours__lines > li {
+  margin: 0;
+  padding: 0;
+  line-height: inherit;
+}
+
+.zp-ps-checkout:not(#zp-ps-weight) .zp-ps-dialog__close {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+}
+
+.zp-ps-checkout:not(#zp-ps-weight) .zp-ps-dialog__close:hover {
+  background: var(--zp-ps-tint);
+}
+
+.zp-ps-checkout:not(#zp-ps-weight) .zp-ps-link {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+}
+
+.zp-ps-checkout:not(#zp-ps-weight) .zp-ps-button {
+  margin: 0;
+  box-shadow: none;
+}
+
+.zp-ps-checkout:not(#zp-ps-weight) .zp-ps-button--primary {
+  border: 2px solid var(--zp-ps-accent);
+  background: var(--zp-ps-accent);
+  color: var(--zp-ps-accent-text);
+}
+
+.zp-ps-checkout:not(#zp-ps-weight) .zp-ps-button--secondary {
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+}
+
+/* A click or tap focuses too (opening the window focuses its close button); only keyboard focus is outlined. */
+.zp-ps-checkout:not(#zp-ps-weight) :focus:not(:focus-visible) {
+  outline: 0;
+}

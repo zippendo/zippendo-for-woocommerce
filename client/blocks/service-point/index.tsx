@@ -1,159 +1,94 @@
 /**
- * Zippendo pickup-point selector — WooCommerce Blocks (Store API) checkout inner block.
- *
- * Registered as a FORCED inner block of `woocommerce/checkout-shipping-methods-block` via
- * `registerCheckoutBlock({ metadata, component, force: true })` (verified in WooCommerce 10.9's
- * `wc-cart-checkout-base` bundle: a registered block renders on the frontend when `force === true`
- * even though it is not present in the saved checkout template markup). It reads the live
- * `zippendo` extension data the Store API attaches to the cart (`cartData.extensions.zippendo`),
- * renders nothing unless a Zippendo service-point rate is chosen, and otherwise shows a native
- * `<select>` of the nearby pickup points. Choosing one posts the selection through
- * `extensionCartUpdate` to the `zippendo` cart/extensions update callback, which validates it
- * server-side (fresh fetch) and stores it — the same path the order gate then trusts.
+ * The service point picker in the block checkout: a FORCED inner block of `woocommerce/checkout-shipping-methods-block`
+ * (`registerCheckoutBlock({ metadata, component, force: true })`; verified in WooCommerce 10.9's
+ * `wc-cart-checkout-base` bundle: a forced block renders on the frontend although the saved checkout template does not
+ * hold it). It mounts the shared picker once a service point rate is first chosen, so the stored point it starts with
+ * is the one for that rate, and from then on hands it the rate and destination of every cart the Store API answers
+ * with. Points come from the shared host's REST search; the choice is stored and forgotten through
+ * `extensionCartUpdate` (the `zippendo` update callback, `StoreApi::handle_update()`), whose answer refreshes the cart.
  */
-import { registerCheckoutBlock, extensionCartUpdate } from "@woocommerce/blocks-checkout"
-import { useCallback, useEffect, useState } from "@wordpress/element"
+import { extensionCartUpdate, registerCheckoutBlock } from "@woocommerce/blocks-checkout"
+import { getSetting } from "@woocommerce/settings"
+import type { PickerSelection } from "@zippendo/service-point-picker"
+import type { InlineRate } from "@zippendo/service-point-picker/inline"
 import { useSelect } from "@wordpress/data"
-import { __, sprintf } from "@wordpress/i18n"
+import { useEffect, useMemo, useRef } from "@wordpress/element"
+import { createHost } from "../../service-point/host"
+import { type CheckoutPicker, mountPicker, warnMissing } from "../../service-point/picker"
+import { createRestClient } from "../../service-point/rest"
+import { type PickerConfig, pickerConfigSchema } from "../../service-point/schema"
 import metadata from "./block.json"
-import "./style.scss"
+import { readCheckout } from "./checkout"
 
 const NAMESPACE = "zippendo"
-const SELECT_ACTION = "select-service-point"
 const CART_STORE = "wc/store/cart"
 
-interface ServicePoint {
-  id: string
-  name: string
-  address1?: string
-  postalCode?: string
-  city?: string
-  distance?: number
+const settings = pickerConfigSchema.safeParse(getSetting("zippendo_data", null))
+if (!settings.success) warnMissing("its settings (zippendo_data) are missing or unreadable")
+
+interface MountedPicker {
+  picker: CheckoutPicker
+  /** The rate the host searches points for, kept in step with the picker's. */
+  current: { rate: InlineRate | null }
 }
 
-interface ZippendoCartExtension {
-  selectedRateIsServicePoint: boolean
-  rateId: string | null
-  servicePoints: ServicePoint[]
-  selectedServicePoint: ServicePoint | null
-}
-
-const EMPTY: ZippendoCartExtension = {
-  selectedRateIsServicePoint: false,
-  rateId: null,
-  servicePoints: [],
-  selectedServicePoint: null
-}
-
-/** A one-line label for a pickup point: name — address, postcode city — distance. */
-const optionLabel = (point: ServicePoint): string => {
-  const address = [point.address1, [point.postalCode, point.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")
-  const parts = [point.name]
-  if (address) {
-    parts.push(address)
-  }
-  if (typeof point.distance === "number" && Number.isFinite(point.distance)) {
-    // translators: %s is the distance in meters.
-    parts.push(sprintf(__("%s m", "zippendo-for-woocommerce"), Math.round(point.distance)))
-  }
-  return parts.join(" — ")
-}
-
-/** Narrow the raw cart extension value to the typed shape, falling back to the empty state. */
-const readExtension = (value: unknown): ZippendoCartExtension => {
-  if (typeof value !== "object" || value === null) {
-    return EMPTY
-  }
-  const data = value as Partial<ZippendoCartExtension>
-  return {
-    selectedRateIsServicePoint: data.selectedRateIsServicePoint === true,
-    rateId: typeof data.rateId === "string" ? data.rateId : null,
-    servicePoints: Array.isArray(data.servicePoints) ? data.servicePoints : [],
-    selectedServicePoint:
-      data.selectedServicePoint && typeof data.selectedServicePoint === "object" ? data.selectedServicePoint : null
-  }
-}
-
-const errorMessage = (err: unknown): string => {
-  if (err && typeof err === "object" && "message" in err) {
-    const message = (err as { message?: unknown }).message
-    if (typeof message === "string" && message !== "") {
-      return message
+const mountBlocksPicker = (
+  element: Element,
+  config: PickerConfig,
+  selection: PickerSelection | null
+): MountedPicker | null => {
+  const current: MountedPicker["current"] = { rate: null }
+  const host = createHost({
+    rest: createRestClient(config),
+    timeoutMs: config.timeoutMs,
+    rate: () => current.rate,
+    store: {
+      load: () => selection,
+      save: (_rateId, pointId) =>
+        extensionCartUpdate({
+          namespace: NAMESPACE,
+          data: { action: "select-service-point", servicePointId: pointId }
+        }),
+      clear: () => extensionCartUpdate({ namespace: NAMESPACE, data: { action: "clear-service-point" } })
     }
-  }
-  return __("Could not select that pickup point. Please try again.", "zippendo-for-woocommerce")
+  })
+  const picker = mountPicker(element, config, host, ".wc-block-components-checkout-place-order-button")
+  return picker ? { picker, current } : null
 }
 
 const ServicePointBlock = () => {
-  const data = useSelect((select) => {
-    const cart = select(CART_STORE).getCartData?.()
-    return readExtension(cart?.extensions?.[NAMESPACE])
-  }, [])
+  const cart: unknown = useSelect((select) => select(CART_STORE).getCartData?.(), [])
+  const checkout = useMemo(() => readCheckout(cart), [cart])
+  const slot = useRef<HTMLDivElement | null>(null)
+  const mounted = useRef<MountedPicker | null>(null)
+  const selection = useRef<PickerSelection | null>(null)
+  selection.current = checkout?.selection ?? null
 
-  const [value, setValue] = useState("")
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState("")
+  const rateId = checkout?.rate?.rateId ?? null
+  const rateLabel = checkout?.rate?.label ?? ""
+  const countryCode = checkout?.destination.countryCode ?? ""
+  const postalCode = checkout?.destination.postalCode ?? ""
 
-  const selectedId = data.selectedServicePoint?.id ?? ""
   useEffect(() => {
-    setValue(selectedId)
-  }, [selectedId])
-
-  const onChange = useCallback(async (event: { target: { value: string } }) => {
-    const servicePointId = event.target.value
-    setValue(servicePointId)
-    setError("")
-    if (servicePointId === "") {
-      return
+    if (!mounted.current && rateId && slot.current && settings.success) {
+      mounted.current = mountBlocksPicker(slot.current, settings.data, selection.current)
     }
-    setPending(true)
-    try {
-      await extensionCartUpdate({
-        namespace: NAMESPACE,
-        data: { action: SELECT_ACTION, servicePointId }
-      })
-    } catch (err) {
-      setError(errorMessage(err))
-    } finally {
-      setPending(false)
-    }
-  }, [])
+    if (!mounted.current) return
+    const { picker, current } = mounted.current
+    picker.setDestination({ countryCode, postalCode })
+    current.rate = rateId ? { rateId, label: rateLabel } : null
+    picker.setRate(current.rate)
+  }, [rateId, rateLabel, countryCode, postalCode])
 
-  if (!data.selectedRateIsServicePoint) {
-    return null
-  }
-
-  return (
-    <div className='zippendo-service-point-block' data-testid='zippendo-service-point-block'>
-      <label className='zippendo-service-point-block__label' htmlFor='zippendo-service-point-select'>
-        {__("Choose a pickup point", "zippendo-for-woocommerce")}
-      </label>
-      <select
-        id='zippendo-service-point-select'
-        className='zippendo-service-point-block__select'
-        value={value}
-        onChange={onChange}
-        disabled={pending}
-      >
-        <option value=''>{__("Select a pickup point…", "zippendo-for-woocommerce")}</option>
-        {data.servicePoints.map((point) => (
-          <option key={point.id} value={point.id}>
-            {optionLabel(point)}
-          </option>
-        ))}
-      </select>
-      {data.servicePoints.length === 0 && (
-        <p className='zippendo-service-point-block__empty'>
-          {__("No pickup points found near this address.", "zippendo-for-woocommerce")}
-        </p>
-      )}
-      {error !== "" && (
-        <p className='zippendo-service-point-block__error' role='alert'>
-          {error}
-        </p>
-      )}
-    </div>
+  useEffect(
+    () => () => {
+      mounted.current?.picker.destroy()
+      mounted.current = null
+    },
+    []
   )
+
+  return <div ref={slot} className='zippendo-service-point' />
 }
 
 registerCheckoutBlock({

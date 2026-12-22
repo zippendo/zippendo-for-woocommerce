@@ -26,6 +26,8 @@ defined( 'ABSPATH' ) || exit;
  *   the P2 session snapshot ({@see ShippingMethod::SESSION_SNAPSHOT_KEY}) when it is provably fresh for
  *   the current cart, else fetches fresh. Byte-identical to the P3 REST resolution.
  * - {@see select()} — validate a chosen point against a FRESH fetch and persist it via {@see SessionStore}.
+ * - {@see clear()} — forget the chosen point (the picker drops it when the rate or the address changes).
+ * - {@see destination()} — the shipping country and postcode the store checks a chosen point against.
  * - {@see selection_is_invalid()} — the pure "chosen SP rate × stored selection" validation matrix.
  * - {@see chosen_service_point_rate_id()} — the bare rate id of the currently-chosen Zippendo
  *   service-point shipping method, read from the live WC session (or null when none is chosen).
@@ -81,16 +83,18 @@ final class ServicePointSelection {
 	 *
 	 * Resolution order: serve the P2 session snapshot when it is provably fresh for the current cart
 	 * AND carries embedded points for this rate AND the requested postcode still matches the current
-	 * customer postcode; otherwise fetch fresh from Zippendo.
+	 * customer postcode; otherwise fetch fresh from Zippendo. `$fresh` skips the snapshot: after
+	 * {@see select()} refused a point the snapshot still lists, the next list must not offer it again.
 	 *
 	 * @param string   $rate_id  The BARE rate id.
 	 * @param string   $country  ISO country code (falls back to the customer's).
 	 * @param string   $postcode Postcode (falls back to the customer's).
 	 * @param int|null $limit    Optional limit.
+	 * @param bool     $fresh    Always fetch from Zippendo.
 	 * @return array<int, array<string, mixed>>|\WP_Error
 	 */
-	public function points_for_rate( string $rate_id, string $country, string $postcode, ?int $limit ): array|\WP_Error {
-		$points = $this->snapshot_points( $rate_id, $postcode );
+	public function points_for_rate( string $rate_id, string $country, string $postcode, ?int $limit, bool $fresh = false ): array|\WP_Error {
+		$points = $fresh ? null : $this->snapshot_points( $rate_id, $postcode );
 		if ( null === $points ) {
 			$points = $this->fresh_points( $rate_id, $country, $postcode, $limit );
 		}
@@ -108,8 +112,8 @@ final class ServicePointSelection {
 	 * @return array<string, mixed>|\WP_Error The stored (normalized) point on success.
 	 */
 	public function select( string $rate_id, string $point_id ): array|\WP_Error {
-		$destination = $this->current_destination();
-		$points      = $this->fresh_points( $rate_id, $destination['country'], $destination['postcode'], null );
+		$destination = $this->destination();
+		$points      = $this->fresh_points( $rate_id, $destination['countryCode'], $destination['postalCode'], null );
 		if ( is_wp_error( $points ) ) {
 			return $points;
 		}
@@ -125,14 +129,26 @@ final class ServicePointSelection {
 		if ( null === $match ) {
 			return new \WP_Error(
 				'zippendo_invalid_service_point',
-				__( 'The selected pickup point is no longer available. Please choose another.', 'zippendo-for-woocommerce' ),
+				__( 'This service point is no longer available. Choose another one.', 'zippendo-for-woocommerce' ),
 				array( 'status' => 400 )
 			);
 		}
 
-		$this->session_store->set_selected_point( $match, $rate_id, $destination['postcode'] );
+		$this->session_store->set_selected_point( $match, $rate_id, $destination['postalCode'], $destination['countryCode'] );
 
 		return $match;
+	}
+
+	/**
+	 * Forget the chosen point. The one clear path both checkouts share: the classic REST route and the
+	 * Store API update callback.
+	 *
+	 * @return void
+	 */
+	public function clear(): void {
+		// WooCommerce loads the session only on front-end requests; without this a REST clear forgets nothing.
+		$this->wc_cart();
+		$this->session_store->clear();
 	}
 
 	/**
@@ -434,22 +450,23 @@ final class ServicePointSelection {
 	}
 
 	/**
-	 * The current customer destination (country + postcode), from `WC()->customer`.
+	 * The customer's shipping country and postcode, from `WC()->customer`: what {@see select()} checks a
+	 * point against, so the picker searches for exactly this.
 	 *
-	 * @return array{country: string, postcode: string}
+	 * @return array{countryCode: string, postalCode: string}
 	 */
-	private function current_destination(): array {
+	public function destination(): array {
 		$customer = $this->wc_customer();
 		if ( null === $customer ) {
 			return array(
-				'country'  => '',
-				'postcode' => '',
+				'countryCode' => '',
+				'postalCode'  => '',
 			);
 		}
 
 		return array(
-			'country'  => (string) $customer->get_shipping_country(),
-			'postcode' => (string) $customer->get_shipping_postcode(),
+			'countryCode' => (string) $customer->get_shipping_country(),
+			'postalCode'  => (string) $customer->get_shipping_postcode(),
 		);
 	}
 
@@ -474,7 +491,8 @@ final class ServicePointSelection {
 
 	/**
 	 * Normalize a single point. Maps the API's `servicePointId` to the canonical `id`; keeps the
-	 * display-only `distance` when present. Returns null when it lacks an id or name.
+	 * display-only `distance` and `openingHours` when present ({@see OrderMeta::canonical_point()} leaves
+	 * both out of the order). Returns null when it lacks an id or name.
 	 *
 	 * @param mixed $entry A raw point.
 	 * @return array<string, mixed>|null
@@ -517,8 +535,36 @@ final class ServicePointSelection {
 		if ( isset( $entry['distance'] ) && is_numeric( $entry['distance'] ) ) {
 			$point['distance'] = (float) $entry['distance'];
 		}
+		$hours = $this->opening_hours( $entry['openingHours'] ?? null );
+		if ( array() !== $hours ) {
+			$point['openingHours'] = $hours;
+		}
 
 		return $point;
+	}
+
+	/**
+	 * The carrier's opening-hours lines, or none when the value is not a list of text.
+	 *
+	 * @param mixed $value Raw `openingHours`.
+	 * @return array<int, string>
+	 */
+	private function opening_hours( $value ): array {
+		if ( ! is_array( $value ) ) {
+			return array();
+		}
+
+		$lines = array();
+		foreach ( $value as $line ) {
+			if ( ! is_string( $line ) ) {
+				return array();
+			}
+			if ( '' !== trim( $line ) ) {
+				$lines[] = $line;
+			}
+		}
+
+		return $lines;
 	}
 
 	/**
@@ -537,7 +583,7 @@ final class ServicePointSelection {
 
 		return new \WP_Error(
 			'zippendo_service_points_unavailable',
-			__( 'Could not load pickup points. Please try again.', 'zippendo-for-woocommerce' ),
+			__( 'Service points could not be loaded. Try again.', 'zippendo-for-woocommerce' ),
 			array( 'status' => $status )
 		);
 	}

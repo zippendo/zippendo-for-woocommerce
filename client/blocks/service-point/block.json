@@ -3,10 +3,10 @@
   "apiVersion": 3,
   "name": "zippendo/service-point",
   "version": "0.1.0",
-  "title": "Zippendo Pickup Point",
+  "title": "Zippendo service point",
   "category": "woocommerce",
   "parent": ["woocommerce/checkout-shipping-methods-block"],
-  "description": "Pickup point selector for Zippendo service-point shipping rates, shown beneath the chosen rate in the Blocks checkout.",
+  "description": "Lets your customers choose a service point at checkout when they pick a Zippendo shipping method that delivers to one.",
   "textdomain": "zippendo-for-woocommerce",
   "keywords": ["zippendo", "shipping", "pickup", "service point"],
   "supports": {

@@ -14,7 +14,7 @@ use Zippendo\WooCommerce\Orders\OrderMeta;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Wires the pickup-point selector into the modern **Blocks** checkout (`woocommerce/checkout`), the
+ * Wires the service point picker into the modern **Blocks** checkout (`woocommerce/checkout`), the
  * default on new stores. It is the Store API counterpart to {@see ClassicCheckout}: both funnel through
  * the shared {@see ServicePointSelection} (fresh-fetch validation) and the shared {@see OrderMeta::write()}
  * (the single canonical-meta funnel), so the stored contract is byte-identical regardless of checkout.
@@ -23,15 +23,17 @@ defined( 'ABSPATH' ) || exit;
  *
  * 1. **Endpoint data** — extends the Cart schema (`woocommerce_store_api_register_endpoint_data`,
  *    endpoint `cart`, namespace `zippendo`) so the checkout block can read the live selection state
- *    from `cartData.extensions.zippendo`. {@see cart_extension_data()} recomputes on every cart fetch,
- *    so a shopper editing their address naturally refreshes the pickup-point list (Blocks re-fetches
- *    the cart on address change).
+ *    from `cartData.extensions.zippendo`. {@see cart_extension_data()} recomputes on every cart fetch:
+ *    the chosen service point rate, the stored point and the shipping destination the store checks a
+ *    point against, which the picker searches for (the cart's own address changes with every key press).
+ *    The points themselves come from the `zippendo/v1/service-points` REST route when the picker asks.
  * 2. **Update callback** — `woocommerce_store_api_register_update_callback`, namespace `zippendo`. The
  *    block posts `{action:'select-service-point', servicePointId}`; {@see handle_update()} routes it to
  *    the shared {@see ServicePointSelection::select()} (fresh-fetch validation + persist). An invalid
  *    selection throws a {@see RouteException} — the Blocks-idiomatic exception the cart/extensions route
  *    converts to a clean `{code, message}` error response (verified against
  *    `StoreApi/Routes/V1/CartExtensions.php` + `AbstractCartRoute::get_response()` in WC 10.9).
+ *    `{action:'clear-service-point'}` forgets the point ({@see ServicePointSelection::clear()}).
  * 3. **Order processing** — `woocommerce_store_api_checkout_update_order_from_request` gates placement
  *    ({@see update_order_from_request()}: a service-point order with no valid selection throws
  *    `zippendo_service_point_required`, but ONLY on the final POST — the hook also fires on the
@@ -47,7 +49,7 @@ final class StoreApi {
 	 *
 	 * @var string
 	 */
-	public const NAMESPACE = 'zippendo';
+	public const EXTENSION_NAMESPACE = 'zippendo';
 
 	/**
 	 * The Cart Store API endpoint identifier we extend (verified: `CartSchema::IDENTIFIER === 'cart'`
@@ -59,11 +61,18 @@ final class StoreApi {
 	private const CART_ENDPOINT = 'cart';
 
 	/**
-	 * The single update-callback action the block posts.
+	 * The update-callback action that stores the chosen point.
 	 *
 	 * @var string
 	 */
 	private const ACTION_SELECT = 'select-service-point';
+
+	/**
+	 * The update-callback action that forgets it.
+	 *
+	 * @var string
+	 */
+	private const ACTION_CLEAR = 'clear-service-point';
 
 	/**
 	 * Shared pickup-point resolution + selection service. Injectable for tests.
@@ -125,7 +134,7 @@ final class StoreApi {
 		woocommerce_store_api_register_endpoint_data(
 			array(
 				'endpoint'        => self::CART_ENDPOINT,
-				'namespace'       => self::NAMESPACE,
+				'namespace'       => self::EXTENSION_NAMESPACE,
 				'data_callback'   => array( $this, 'cart_extension_data' ),
 				'schema_callback' => array( $this, 'cart_extension_schema' ),
 				'schema_type'     => ARRAY_A,
@@ -145,7 +154,7 @@ final class StoreApi {
 
 		woocommerce_store_api_register_update_callback(
 			array(
-				'namespace' => self::NAMESPACE,
+				'namespace' => self::EXTENSION_NAMESPACE,
 				'callback'  => array( $this, 'handle_update' ),
 			)
 		);
@@ -154,37 +163,31 @@ final class StoreApi {
 	/**
 	 * The Cart-endpoint extension data exposed to the block as `cartData.extensions.zippendo`.
 	 *
-	 * Recomputed on every cart fetch. Defensive by contract: it must always return an array and never
-	 * throw (a throw here would break the whole cart response), so any failure degrades to the "no
-	 * pickup point in play" shape.
+	 * Recomputed on every cart fetch, without calling Zippendo. Defensive by contract: it must always
+	 * return an array and never throw (a throw here would break the whole cart response), so any
+	 * failure degrades to the "no pickup point in play" shape.
 	 *
-	 * @return array{selectedRateIsServicePoint: bool, rateId: string|null, servicePoints: array<int, array<string, mixed>>, selectedServicePoint: array<string, mixed>|null}
+	 * @return array{selectedRateIsServicePoint: bool, rateId: string|null, selectedServicePoint: array<string, mixed>|null, destination: array{countryCode: string, postalCode: string}}
 	 */
 	public function cart_extension_data(): array {
 		try {
 			$chosen_rate = ServicePointSelection::chosen_service_point_rate_id();
-			$is_sp       = null !== $chosen_rate;
-
-			$service_points = array();
-			if ( $is_sp ) {
-				$points = $this->selection->points_for_rate( $chosen_rate, '', '', null );
-				if ( ! is_wp_error( $points ) ) {
-					$service_points = $points;
-				}
-			}
 
 			return array(
-				'selectedRateIsServicePoint' => $is_sp,
+				'selectedRateIsServicePoint' => null !== $chosen_rate,
 				'rateId'                     => $chosen_rate,
-				'servicePoints'              => $service_points,
 				'selectedServicePoint'       => $this->stored_point_for_rate( $chosen_rate ),
+				'destination'                => $this->selection->destination(),
 			);
 		} catch ( \Throwable $e ) {
 			return array(
 				'selectedRateIsServicePoint' => false,
 				'rateId'                     => null,
-				'servicePoints'              => array(),
 				'selectedServicePoint'       => null,
+				'destination'                => array(
+					'countryCode' => '',
+					'postalCode'  => '',
+				),
 			);
 		}
 	}
@@ -197,29 +200,32 @@ final class StoreApi {
 	public function cart_extension_schema(): array {
 		return array(
 			'selectedRateIsServicePoint' => array(
-				'description' => __( 'Whether the currently-chosen shipping rate is a Zippendo pickup-point rate.', 'zippendo-for-woocommerce' ),
+				'description' => __( 'Whether the currently-chosen shipping rate is a Zippendo service-point rate.', 'zippendo-for-woocommerce' ),
 				'type'        => 'boolean',
 				'context'     => array( 'view', 'edit' ),
 				'readonly'    => true,
 			),
 			'rateId'                     => array(
-				'description' => __( 'The bare Zippendo rate id of the chosen pickup-point rate, or null.', 'zippendo-for-woocommerce' ),
+				'description' => __( 'The bare Zippendo rate id of the chosen service-point rate, or null.', 'zippendo-for-woocommerce' ),
 				'type'        => array( 'string', 'null' ),
 				'context'     => array( 'view', 'edit' ),
 				'readonly'    => true,
 			),
-			'servicePoints'              => array(
-				'description' => __( 'The pickup points available for the chosen rate near the shipping destination.', 'zippendo-for-woocommerce' ),
-				'type'        => 'array',
-				'context'     => array( 'view', 'edit' ),
-				'readonly'    => true,
-				'items'       => array( 'type' => 'object' ),
-			),
 			'selectedServicePoint'       => array(
-				'description' => __( 'The pickup point the shopper has selected for the chosen rate, or null.', 'zippendo-for-woocommerce' ),
+				'description' => __( 'The service point the shopper has selected for the chosen rate, or null.', 'zippendo-for-woocommerce' ),
 				'type'        => array( 'object', 'null' ),
 				'context'     => array( 'view', 'edit' ),
 				'readonly'    => true,
+			),
+			'destination'                => array(
+				'description' => __( 'The shipping country and postcode a chosen service point must be near.', 'zippendo-for-woocommerce' ),
+				'type'        => 'object',
+				'context'     => array( 'view', 'edit' ),
+				'readonly'    => true,
+				'properties'  => array(
+					'countryCode' => array( 'type' => 'string' ),
+					'postalCode'  => array( 'type' => 'string' ),
+				),
 			),
 		);
 	}
@@ -227,7 +233,7 @@ final class StoreApi {
 	/**
 	 * Handle a `zippendo` cart/extensions update. Routes `select-service-point` to the shared
 	 * fresh-fetch validation + persist; an invalid selection throws a {@see RouteException} the Store
-	 * API surfaces as a clean error.
+	 * API surfaces as a clean error. `clear-service-point` forgets the point.
 	 *
 	 * @param mixed $data The extension payload (`{action, servicePointId}`).
 	 * @return void
@@ -236,6 +242,10 @@ final class StoreApi {
 	public function handle_update( $data ): void {
 		$data   = is_array( $data ) ? $data : array();
 		$action = isset( $data['action'] ) ? (string) $data['action'] : '';
+		if ( self::ACTION_CLEAR === $action ) {
+			$this->selection->clear();
+			return;
+		}
 		if ( self::ACTION_SELECT !== $action ) {
 			return;
 		}
@@ -246,7 +256,7 @@ final class StoreApi {
 		if ( null === $rate_id || '' === $point_id ) {
 			throw new RouteException(
 				'zippendo_service_point_invalid_request',
-				esc_html__( 'A pickup point could not be selected. Please choose a pickup delivery option and try again.', 'zippendo-for-woocommerce' ),
+				esc_html__( 'Choose a shipping method that delivers to a service point, then choose your service point.', 'zippendo-for-woocommerce' ),
 				400
 			);
 		}
@@ -289,7 +299,7 @@ final class StoreApi {
 			if ( $this->is_final_placement( $request ) ) {
 				throw new RouteException(
 					'zippendo_service_point_required',
-					esc_html__( 'Please choose a pickup point for your delivery.', 'zippendo-for-woocommerce' ),
+					esc_html__( 'Please choose a service point for your delivery.', 'zippendo-for-woocommerce' ),
 					400
 				);
 			}
