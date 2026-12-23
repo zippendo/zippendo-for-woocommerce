@@ -8,7 +8,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Zippendo for WooCommerce 0.3.0\n"
+"Project-Id-Version: Zippendo for WooCommerce 0.3.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/zippendo-for-woocommerce\n"
 "Last-Translator: Zippendo\n"
 "Language-Team: Zippendo\n"
@@ -58,8 +58,11 @@ msgid "Zippendo for WooCommerce"
 msgstr "Zippendo for WooCommerce"
 
 #. Plugin URI of the plugin
-#. Author URI of the plugin
 #: zippendo-for-woocommerce.php:4
+msgid "https://zippendo.com/docs/order-channels/woocommerce-checkout-plugin"
+msgstr "https://zippendo.com/docs/order-channels/woocommerce-checkout-plugin"
+
+#. Author URI of the plugin
 #: zippendo-for-woocommerce.php:11
 msgid "https://zippendo.com"
 msgstr "https://zippendo.com"

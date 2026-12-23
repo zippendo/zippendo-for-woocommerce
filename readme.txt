@@ -6,7 +6,7 @@ Tested up to: 7.2
 Requires PHP: 8.1
 WC requires at least: 8.0
 WC tested up to: 11.4
-Stable tag: 0.3.0
+Stable tag: 0.3.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -178,6 +178,9 @@ rate is offered for that request.
    shipping method the customer chose, with its price, under the ordered items.
 
 == Changelog ==
+
+= 0.3.1 =
+* The plugin's link on the Plugins screen opens its setup guide.
 
 = 0.3.0 =
 * A new service point picker in the classic and block-based checkouts: shoppers see the service

@@ -1,6 +1,6 @@
 {
   "name": "@zippendo/woocommerce-plugin",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Zippendo for WooCommerce — WordPress plugin, dev tooling, and wp-env environment.",
   "scripts": {
